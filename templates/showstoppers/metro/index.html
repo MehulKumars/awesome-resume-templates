@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resume</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800;900&display=swap">
+<style>
+/* A career as a network map. Each list in resume.js is a line, each entry a station. */
+:root{--navy:#0b2a6b;--work:#e3122b;--proj:#0a78d1;--open:#00975f;--edu:#f5b800}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:#fff;color:var(--navy);font:400 18px/1.5 Overpass,'Helvetica Neue',Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul{margin:0}
+.sign{background:var(--navy);color:#fff;padding:26px 4vw 22px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:14px 50px;border-bottom:10px solid var(--edu)}
+h1{font-size:clamp(46px,8vw,116px);font-weight:800;letter-spacing:-.045em;line-height:.9}
+.sign p{font-size:clamp(17px,1.5vw,21px);max-width:44ch;line-height:1.4}
+.map{overflow-x:auto;scroll-snap-type:none}
+.map svg{display:block;width:100%;min-width:1000px;height:auto}
+.map a{cursor:pointer;outline:none}
+.map text{fill:var(--navy);font-weight:800;font-size:21px;letter-spacing:-.02em}
+.map .sm{font-weight:400;font-size:16px;letter-spacing:0}
+.map .stop{fill:#fff;stroke:var(--navy);stroke-width:6}
+.map a:hover .stop,.map a:focus-visible .stop{fill:var(--navy)}
+.map a:hover text:first-of-type,.map a:focus-visible text:first-of-type{text-decoration:underline;text-decoration-thickness:3px}
+#train{transition:transform .7s cubic-bezier(.6,0,.2,1)}
+.lines{columns:2;column-gap:5vw;padding:30px 4vw 90px;max-width:1500px;margin:auto}
+.line{padding-top:60px;break-inside:avoid}
+h2{display:inline-block;color:#fff;background:var(--c);font-size:24px;font-weight:800;line-height:1;padding:13px 16px 9px;letter-spacing:-.02em}
+.line.edu h2{color:var(--navy)}
+ol{list-style:none;margin:0 0 0 18px;padding:22px 0 0;border-left:14px solid var(--c)}
+ol li.st{position:relative;padding:6px 0 38px 40px;scroll-margin-top:24px}
+ol li.st:last-child{padding-bottom:12px}
+ol li.st::before{content:'';position:absolute;left:-23px;top:8px;width:32px;height:32px;border-radius:50%;background:#fff;border:6px solid var(--navy)}
+ol li.st:target::before{background:var(--navy)}
+h3{font-size:clamp(25px,2.4vw,34px);font-weight:800;letter-spacing:-.03em;line-height:1.15}
+.st ul{padding-left:1.1em;margin-top:8px}
+.st p+p{margin-top:6px}
+a{color:inherit;text-underline-offset:4px}
+:focus-visible{outline:3px solid var(--navy);outline-offset:3px}
+footer{background:var(--navy);color:#fff;padding:60px 4vw}
+footer a.m{font-size:clamp(23px,5.4vw,76px);font-weight:800;letter-spacing:-.04em;line-height:1.1;overflow-wrap:anywhere}
+footer div{display:flex;flex-wrap:wrap;gap:10px 34px;margin-top:26px}
+footer :focus-visible{outline-color:#fff}
+@media(max-width:800px){.lines{columns:1}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}#train{transition:none}}
+</style>
+</head>
+<body>
+<header class="sign" id="sign"></header>
+<main><nav class="map" id="map" aria-label="Career map" tabindex="0"></nav><div class="lines" id="lines"></div></main>
+<footer id="foot"></footer>
+<script src="../../../resume.js"></script>
+<script src="../../../shared.js"></script>
+<script>
+const { R, esc, href, years, mail } = CV;
+const $ = (id) => document.getElementById(id);
+$('sign').innerHTML = `<h1>${esc(R.name)}</h1><p><b>${esc(R.role)}, ${esc(R.location)}.</b> ${esc(R.summary)}</p>`;
+
+const oldestFirst = (list) => [...list].sort((a, b) => a.start.localeCompare(b.start));
+const LINES = [
+  { id: 'proj', title: 'Projects', list: R.projects, y: 128, from: 570, sub: (p) => p.kind, up: true },
+  { id: 'work', title: 'Work', list: oldestFirst(R.work), y: 290, from: 330, sub: years },
+  { id: 'open', title: 'Open source', list: R.openSource, y: 452, from: 740, sub: () => '' },
+  { id: 'edu', title: 'Education', list: oldestFirst(R.education), y: 452, from: 60, sub: years },
+].filter((l) => l.list.length);
+const nameOf = (s) => s.company || s.school || s.name;
+
+// Break a long station name over two lines.
+const wrap = (text, max) => {
+  const out = [''];
+  for (const word of String(text).split(' ')) (out.at(-1) + word).length > max && out.at(-1) ? out.push(word) : (out[out.length - 1] += (out.at(-1) ? ' ' : '') + word);
+  return out;
+};
+
+const MID = 290, END = 1330;
+let tracks = '', stops = '';
+for (const L of LINES) {
+  const n = L.list.length, edu = L.id === 'edu', drop = Math.abs(L.y - MID);
+  const d = edu ? `M60 ${L.y}H168L330 ${MID}` : L.y === MID ? `M330 ${MID}H${END}` : `M${L.from - drop} ${MID}L${L.from} ${L.y}H${END - (L.up ? 60 : 130)}`;
+  tracks += `<path d="${d}" fill="none" stroke="var(--${L.id})" stroke-width="18" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const a = edu ? 60 : L.y === MID ? 330 : L.from + 50, b = edu ? 60 : END - (L.up ? 60 : L.y === MID ? 0 : 130) - 110;
+  L.list.forEach((s, i) => {
+    const x = n === 1 ? a : a + ((b - a) * i) / (edu ? 1 : n - 1);
+    const px = edu ? 60 + i * 90 : x, room = Math.max(12, Math.min(24, (b - a) / Math.max(1, n - 1) / 12)) || 24;
+    const words = wrap(nameOf(s), edu ? 20 : room), rows = [...words.map((w) => [w, '']), [L.sub(s), 'sm']].filter((r) => r[0]);
+    const first = L.up ? L.y - 32 - (rows.length - 1) * 22 : L.y + 46;
+    stops += `<a href="#${L.id}-${i}" data-x="${px}" data-y="${L.y}"><circle class="stop" cx="${px}" cy="${L.y}" r="14"/>${rows.map((r, k) => `<text class="${r[1]}" x="${px - 14}" y="${first + k * 22}">${esc(r[0])}</text>`).join('')}</a>`;
+  });
+  L.html = `<section class="line ${L.id}" style="--c:var(--${L.id})"><h2>${L.title}</h2><ol>${L.list.map((s, i) => `<li class="st" id="${L.id}-${i}"><h3>${s.url ? `<a href="${href(s.url)}">${esc(nameOf(s))}</a>` : esc(nameOf(s))}</h3>
+    ${s.start ? `<p><b>${esc(s.role || s.course)}</b>, ${years(s)}</p>` : ''}<p>${esc(s.summary || s.text || '')}</p>
+    ${s.points ? `<ul>${s.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}${s.stack ? `<p>${esc(s.stack.join(', '))}</p>` : ''}</li>`).join('')}</ol></section>`;
+}
+const now = LINES.find((l) => l.id === 'work');
+$('map').innerHTML = `<svg viewBox="0 0 1400 560">${tracks}${stops}<g id="train" aria-hidden="true"><path d="M-30-13h52q10 0 10 13t-10 13h-52z" fill="var(--navy)" stroke="#fff" stroke-width="4"/><path d="M-22-5h10v7h-10zM-7-5h10v7h-10zM8-5h12l3 7H8z" fill="#fff"/></g></svg>`;
+const order = ['work', 'proj', 'open', 'edu'];
+$('lines').innerHTML = order.map((id) => LINES.find((l) => l.id === id)?.html || '').join('') +
+  (!R.skills.length ? '' : `<section class="line" style="--c:var(--navy)"><h2>Skills</h2><ol>${R.skills.map((s) => `<li class="st"><h3>${esc(s.group)}</h3><p>${esc(s.items.join(', '))}</p></li>`).join('')}</ol></section>`);
+$('foot').innerHTML = `<a class="m" href="${mail}">${esc(R.email)}</a><div>${R.links.map((l) => `<a href="${href(l.url)}">${esc(l.label)}</a>`).join('')}</div>`;
+
+// The train waits at the current job and travels to whichever station you point at.
+const move = (a) => ($('train').style.transform = `translate(${a.dataset.x}px,${a.dataset.y}px)`);
+const links = [...$('map').querySelectorAll('a')];
+const home = links.filter((a) => a.getAttribute('href').startsWith('#work')).at(-1) || links[0];
+if (home) move(home);
+links.forEach((a) => ['mouseenter', 'focus'].forEach((e) => a.addEventListener(e, () => move(a))));
+</script>
+</body>
+</html>

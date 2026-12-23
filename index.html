@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Awesome resume templates</title>
+<meta name="description" content="Resume websites that look nothing like each other, all filled from one file.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>
+/* The previews carry the colour, so this page stays out of their way. */
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:#000;font:400 18px/1.5 'Instrument Sans',system-ui,sans-serif}
+header,main,footer{max-width:1480px;margin:auto;padding-inline:clamp(16px,3.4vw,52px)}
+header{padding-block:clamp(36px,7vw,100px) clamp(20px,3vw,44px)}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(38px,6.2vw,92px);font-weight:500;line-height:1;letter-spacing:-.05em;max-width:15ch;text-wrap:balance}
+header p{margin-top:24px;max-width:52ch;font-size:20px}
+h2{font-size:clamp(28px,3vw,42px);font-weight:500;letter-spacing:-.035em;line-height:1.1}
+.cat{padding-block:clamp(28px,4vw,56px)}
+.cat>p{margin:6px 0 26px;max-width:58ch}
+.set{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:38px 22px}
+.set a{grid-column:span 3;color:inherit;text-decoration:none;display:block}
+.set a.big{grid-column:1/-1}.set a.sm{grid-column:span 2}
+img{display:block;width:100%;height:auto;border:1px solid #00000024}
+h3{font-size:21px;font-weight:600;margin-top:12px;letter-spacing:-.015em}
+a:hover h3{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+a:focus-visible{outline:3px solid #000;outline-offset:6px}
+footer{padding-block:30px 80px}
+@media(max-width:700px){.set a,.set a.sm{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header><h1>Eight resumes, filled from one file</h1><p>Write your details once in resume.js, then open any of these and see yourself in it. Tara Iyer is made up.</p></header>
+<main>
+<section class="cat"><h2>Showstoppers</h2><p>For portfolios, creative roles and anyone who’d rather be remembered than skimmed.</p><div class="set">
+<a class="big" href="templates/showstoppers/pin-board/"><img src="previews/pin-board.jpg" width="1280" height="800" alt="A wall of 3D blocks spelling Tara Iyer in white on vermilion"><h3>Pin board</h3><p>Your name in thousands of 3D pins that react to the cursor and re-form as you scroll.</p></a>
+<a href="templates/showstoppers/comic/"><img src="previews/comic.jpg" width="1280" height="800" loading="lazy" alt="A comic book cover with a smiling developer at a laptop"><h3>Comic</h3><p>Jobs are scenes, projects are sound effects.</p></a>
+<a href="templates/showstoppers/metro/"><img src="previews/metro.jpg" width="1280" height="800" loading="lazy" alt="A metro map with jobs and projects as stations"><h3>Metro</h3><p>A career drawn as a network map, with a train that goes where you point.</p></a>
+<a href="templates/showstoppers/fridge/"><img src="previews/fridge.jpg" width="1280" height="800" loading="lazy" alt="A green fridge door with letter magnets and notes"><h3>Fridge</h3><p>Notes, drawings and letter magnets. Drag any of it.</p></a>
+<a href="templates/showstoppers/receipt/"><img src="previews/receipt.jpg" width="1280" height="800" loading="lazy" alt="A long till receipt on a pink background"><h3>Receipt</h3><p>Jobs as line items, priced in years and months.</p></a>
+</div></section>
+<section class="cat"><h2>Professional</h2><p>For applications, recruiters and printers. No animation.</p><div class="set">
+<a class="sm" href="templates/professional/quiet-page/"><img src="previews/quiet-page.jpg" width="1280" height="800" loading="lazy" alt="A plain black and white serif resume"><h3>Quiet page</h3><p>One serif typeface, black on white, with a button to save a PDF.</p></a>
+<a class="sm" href="templates/professional/side-column/"><img src="previews/side-column.jpg" width="1280" height="800" loading="lazy" alt="A resume with a dark green side column"><h3>Side column</h3><p>Contact and skills on the left, history on the right.</p></a>
+<a class="sm" href="templates/professional/wide-grid/"><img src="previews/wide-grid.jpg" width="1280" height="800" loading="lazy" alt="A resume set in large navy type on a grey grid"><h3>Wide grid</h3><p>Big type on a strict grid, for people with an eye for layout.</p></a>
+</div></section>
+</main>
+<footer><p>Free to use and change under the MIT licence.</p></footer>
+</body>
+</html>

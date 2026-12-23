@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resume</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Sofia+Sans+Condensed:wght@800&display=swap">
+<style>
+/* A wall of pins that spells your name and re-forms as you scroll. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#120d0b);--ink:light-dark(#120d0b,#fff6f2);--mid:light-dark(#5f5551,#b9aca6);--line:light-dark(#120d0b26,#fff6f22e);--hot:#ff4a1c}
+[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 'Instrument Sans',system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;font-weight:800;font-family:'Sofia Sans Condensed','Arial Narrow',Impact,sans-serif;text-wrap:balance}
+h1{font-size:clamp(30px,3.7vw,52px);line-height:1;letter-spacing:-.01em;max-width:30ch}
+h2{font-size:clamp(54px,10vw,148px);line-height:.86;letter-spacing:-.025em}
+h3{font-size:clamp(28px,3vw,40px);line-height:1}
+p{margin:0;max-width:58ch}
+a{color:inherit}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+.g{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.band{padding-block:clamp(72px,10vw,150px)}
+.in{max-width:1240px;margin-inline:auto}
+button,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+/* board */
+#board{height:430vh}
+.stage{position:sticky;top:0;height:100vh;height:100svh;display:flex;flex-direction:column;background:var(--bg)}
+nav{display:flex;flex-wrap:wrap;gap:0 26px;font-weight:500;padding-block:8px}
+nav a{text-decoration:none;padding:9px 0;min-height:44px}
+nav a:hover{text-decoration:underline;text-underline-offset:5px}
+nav a:first-child{margin-right:auto;font-weight:600}
+#view{flex:1;position:relative;background:var(--hot);overflow:hidden;touch-action:pan-y}
+#view canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+#fall{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font:800 24vw/.8 'Sofia Sans Condensed',Impact,sans-serif;text-align:center}
+.strip{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 40px;align-items:center;padding-block:18px 22px}
+.tabs{display:flex;gap:4px;border:1.5px solid var(--ink);border-radius:99px;padding:4px}
+.tabs button{border:0;background:none;border-radius:99px;min-height:44px;padding:0 18px;font-weight:500;transition:background .3s,color .3s}
+.tabs [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+/* about */
+.about{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(36px,6vw,96px);align-items:end}
+.about div p+p{margin-top:16px}
+.note{color:var(--mid);font-size:15px}
+/* work */
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:20px;padding-bottom:clamp(32px,4vw,56px)}
+.pj{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);min-height:min(640px,82vh);color:var(--c);background:var(--b)}
+.pj svg{width:100%;height:100%;display:block;min-height:320px}
+.pj:nth-child(even){grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}.pj:nth-child(even) .pic{order:2}
+.pj .tx{padding:clamp(32px,5vw,72px) max(4vw,16px,env(safe-area-inset-right,0px)) clamp(32px,5vw,72px) max(4vw,16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;justify-content:center;gap:20px}
+.pj h3{font-size:clamp(44px,6vw,88px);line-height:.88;letter-spacing:-.02em}
+.pj .by{font-weight:600}
+.pic{overflow:hidden}
+.mv{transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+.pj:hover .mv{transform:var(--to)}
+.os{background:#120d0b;color:#fff}
+.os p.l{margin-top:26px;font-size:19px}
+.os ul{list-style:none;padding:0;margin:clamp(40px,5vw,72px) 0 0}
+.os li{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:8px 40px;align-items:center;padding:clamp(20px,2.4vw,34px) 0;border-top:1.5px solid #ffffff38;transition:background .25s,color .25s,padding .25s}
+.os li:hover{background:var(--hot);color:#120d0b;padding-inline:clamp(12px,2vw,28px)}
+.os h3{font-size:clamp(38px,6vw,86px);line-height:.92;letter-spacing:-.02em}
+/* cv */
+.cv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(48px,7vw,110px)}
+.cv h3{padding-bottom:18px}
+.row{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:4px 20px;padding:18px 0;border-top:1.5px solid var(--line)}
+.row b{font-weight:600}.row span{color:var(--mid)}
+.foot{background:#120d0b;color:#fff;border-top:1px solid var(--line)}
+.foot h2{font-size:clamp(72px,18vw,280px)}
+.mail{display:inline-block;font-size:clamp(20px,3.4vw,46px);font-weight:500;letter-spacing:-.02em;margin:clamp(28px,4vw,56px) 0 28px;text-decoration-thickness:2px;text-underline-offset:.18em;overflow-wrap:anywhere}
+.mail:hover{color:var(--hot)}
+.end{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:center;justify-content:space-between}
+@media(max-width:820px){.about,.cv,.pj,.pj:nth-child(even){grid-template-columns:minmax(0,1fr)}.pj:nth-child(even) .pic{order:0}.pj .tx{padding-block:32px 56px}.pic{height:min(80vw,480px)}.strip{grid-template-columns:minmax(0,1fr)}.tabs{justify-self:start}.os li{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){nav{gap:0 18px}nav a:first-child{flex:1 1 calc(100% - 90px);order:-2}nav a:last-child{order:-1}.tabs{justify-self:stretch}.tabs button{flex:1 1 auto;padding:0 8px;white-space:nowrap}.row{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}#board{height:auto}*{transition:none!important}}
+.btn{min-height:44px;padding:0 20px;border-radius:99px;border:1.5px solid currentColor;background:none;font-weight:500}.btn:hover{background:#fff;color:#120d0b}
+</style>
+</head>
+<body>
+<header id="board"><div class="stage">
+<nav class="g" aria-label="Main"><a href="#about" id="nm"></a><a href="#work">Work</a><a href="#open">Open source</a><a href="#resume">Resume</a><a href="#contact">Contact</a></nav>
+<div id="view" aria-hidden="true"><div id="fall"></div></div>
+<div class="strip g"><h1 id="title"></h1>
+<div class="tabs" role="group" aria-label="Change the pin board"><button id="t0" aria-pressed="true">Name</button><button id="t1" aria-pressed="false">Web</button><button id="t2" aria-pressed="false">Systems</button><button id="t3" aria-pressed="false">Code</button></div></div>
+</div></header>
+<main id="main"></main>
+<footer class="foot band g" id="contact"></footer>
+<script src="../../../resume.js"></script>
+<script src="../../../shared.js"></script>
+<script>
+{
+const { R, esc, href, years, mail } = CV;
+const $ = (id) => document.getElementById(id);
+
+// Pick one per project with `art` in resume.js. Colours are background, then text.
+const ART = {
+  calendar: { b: '#120d0b', c: '#fff', svg: `<path d="M0 0H600V600H0z" fill="#241a16"/><g transform="translate(70 90)"><path d="M0 0H600V600H0z" fill="#fff"/><path d="M0 0H600V84H0z" fill="#ffd9cd"/>${[0,1,2,3].map(x=>[0,1,2,3].map(y=>`<path d="M${28+x*132} ${112+y*104}h112v84h-112z" fill="${(x*3+y*5)%4==0?'#120d0b':'#f1ebe8'}"/>`).join('')).join('')}</g><g class="mv" style="--to:translate(-132px,104px)"><path d="M372 214h112v84h-112z" fill="#120d0b" opacity=".25"/><path d="M356 196h112v84h-112z" fill="#ff4a1c"/><path d="M430 250l0 74 19-17 14 31 17-8-14-30 26-2z" fill="#120d0b" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></g>` },
+  inbox: { b: '#ff4a1c', c: '#120d0b', svg: `<path d="M0 0H600V600H0z" fill="#ff4a1c"/><path d="M0 470H600V600H0z" fill="#c92f08"/>${[60,235,410].map((x,i)=>`<path d="M${x} 400h140v110h-140z" fill="${['#120d0b','#fff','#120d0b'][i]}"/><path d="M${x+100} 400h40v110h-40z" fill="#120d0b" opacity=".22"/><path d="M${x+22} 418h96v12h-96z" fill="${i==1?'#120d0b':'#fff'}"/>`).join('')}${[[80,250,-14],[250,90,9],[415,240,-6]].map(([x,y,r],i)=>`<g class="mv" style="--to:translateY(${[90,190,95][i]}px)"><g transform="rotate(${r} ${x+60} ${y+40})"><path d="M${x+10} ${y+12}h130v88h-130z" fill="#120d0b" opacity=".25"/><path d="M${x} ${y}h130v88h-130z" fill="#fff"/><path d="M${x} ${y}l65 50 65-50" fill="#ffd9cd" stroke="#120d0b" stroke-width="4" stroke-linejoin="round"/></g></g>`).join('')}` },
+  scanner: { b: '#ffd9cd', c: '#120d0b', svg: `<path d="M0 0H600V600H0z" fill="#ffd9cd"/><path d="M0 330H600V600H0z" fill="#ff4a1c"/><path d="M70 300h460v60H70z" fill="#120d0b"/><g class="mv" style="--to:translateY(70px)"><path d="M150 40h300v290H150z" fill="#fff"/>${[80,120,160,200].map((y,i)=>`<path d="M185 ${y}h${[120,90,140,70][i]}v12h-${[120,90,140,70][i]}zM370 ${y}h45v12h-45z" fill="#120d0b" opacity=".75"/>`).join('')}<path d="M185 250h230v5H185z" fill="#120d0b"/></g><path d="M70 330h460v30H70z" fill="#120d0b"/>${[0,1,2,3].map(i=>`<path d="M${150+i*78} 400h66v44h-66zM${150+i*78} 456h66v44h-66zM${150+i*78} 512h66v44h-66z" fill="${i==3?'#120d0b':'#fff'}"/>`).join('')}` },
+  dashboard: { b: '#fff', c: '#120d0b', svg: `<path d="M0 0H600V600H0z" fill="#efe9e6"/><path d="M60 110h560v380H60z" fill="#120d0b"/><path d="M84 134h560v332H84z" fill="#2b201c"/>${[90,150,120,210,180,260].map((h,i)=>`<path class="mv" style="--to:translateY(${[-40,30,-60,20,-30,10][i]}px)" d="M${110+i*80} ${466-h}h56v${h+70}h-56z" fill="${i==5?'#ff4a1c':'#fff'}"/>`).join('')}<path d="M60 466h560v24H60z" fill="#120d0b"/><path d="M0 490H600V600H0z" fill="#efe9e6"/><path d="M280 490h120v60h60v20H220v-20h60z" fill="#120d0b"/>` },
+};
+const kinds = Object.keys(ART);
+const row = (left, right) => `<div class="row"><b>${left}</b><span>${right}</span></div>`;
+
+$('nm').textContent = R.name;
+$('title').textContent = `${R.name}, ${R.role.toLowerCase()}`;
+$('fall').innerHTML = R.name.split(' ').map((w) => esc(w.toUpperCase())).join('<br>');
+$('main').innerHTML = `
+<section class="band g" id="about"><div class="in about"><h2>${esc(R.role)}</h2><div><p>${esc(R.summary)}</p><p>Based in ${esc(R.location)}.</p></div></div></section>
+${!R.projects.length ? '' : `<section id="work"><div class="g"><div class="in head"><h2>Work</h2></div></div>${R.projects.map((p, i) => {
+  const a = ART[p.art] || ART[kinds[i % 4]];
+  return `<article class="pj" style="--b:${a.b};--c:${a.c}"><div class="pic"><svg viewBox="0 0 600 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${a.svg}</svg></div><div class="tx"><p class="by">${esc(p.kind)}</p><h3>${p.url ? `<a href="${href(p.url)}">${esc(p.name)}</a>` : esc(p.name)}</h3><p>${esc(p.text)}</p><p><b>Built with</b> ${esc(p.stack.join(', '))}</p></div></article>`;
+}).join('')}</section>`}
+${!R.openSource.length ? '' : `<section class="os band g" id="open"><div class="in"><h2>Open source</h2><ul>${R.openSource.map((o) => `<li><h3><a href="${href(o.url)}">${esc(o.name)}</a></h3><p>${esc(o.text)}</p></li>`).join('')}</ul></div></section>`}
+<section class="band g" id="resume"><div class="in"><h2>Resume</h2><div class="cv" style="margin-top:clamp(36px,5vw,64px)"><div><h3>Experience</h3>${R.work.map((j) => row(years(j), `<b>${esc(j.role)}, ${esc(j.company)}</b><br>${esc(j.summary)} ${j.points.map(esc).join(' ')}`)).join('')}</div>
+<div>${R.skills.length ? '<h3>Skills</h3>' : ''}${R.skills.map((s) => row(esc(s.group), esc(s.items.join(', ')))).join('')}${R.education.length ? '<h3 style="padding-top:44px">Education</h3>' : ''}${R.education.map((e) => row(years(e), `${esc(e.course)}<br>${esc(e.school)}`)).join('')}</div></div></div></section>`;
+document.querySelectorAll('nav a').forEach((a) => (a.hidden = !document.querySelector(a.getAttribute('href'))));
+$('contact').innerHTML = `<div class="in"><h2>Let’s build</h2><a class="mail" href="${mail}">${esc(R.email)}</a><div class="end"><button class="btn" id="copy">Copy email address</button>${R.links.map((l) => `<a href="${href(l.url)}">${esc(l.label)}</a>`).join('')}<a href="#board">Back to the top</a></div></div>`;
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText(R.email); $('copy').textContent = 'Copied'; } catch { $('copy').textContent = 'Select the address above to copy it'; }
+  setTimeout(() => ($('copy').textContent = 'Copy email address'), 2500);
+};
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+if(window.THREE){
+const el=i=>document.getElementById(i),view=el('view'),board=el('board'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let rd;try{rd=new THREE.WebGLRenderer({antialias:true})}catch(e){}
+if(rd){
+ const lin=h=>{const c=new THREE.Color(h).convertSRGBToLinear();return [c.r,c.g,c.b]};
+ // per picture: ground pins, raised pins
+ const PAL=[['#ff4a1c','#ffffff'],['#1d1512','#ff4a1c'],['#f4eeeb','#120d0b'],['#ff4a1c','#120d0b']].map(p=>p.map(lin));
+ rd.outputEncoding=THREE.sRGBEncoding;rd.shadowMap.enabled=true;rd.shadowMap.type=THREE.PCFSoftShadowMap;
+ view.append(rd.domElement);
+ const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(26,1,1,1000),A=.56,LIFT=7;
+ sc.add(new THREE.AmbientLight(0xffffff,.42));const sun=new THREE.DirectionalLight(0xffffff,.78);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.002;sc.add(sun,sun.target);
+ let C=0,N=0,n=0,mesh,H,Vv,S,K,pics,path=[],D=100,cur=0,t0=-1e9,mx=1e3,mz=1e3,rip=[],vis=false,px=0,py=0,cx=0,cy=0;
+ const draw=(k,vw,vh)=>{
+  const c=document.createElement('canvas');c.width=C;c.height=N;const g=c.getContext('2d');g.translate(C/2,N/2);g.fillStyle=g.strokeStyle='#fff';const sh=v=>g.fillStyle=g.strokeStyle=`rgb(${v},${v},${v})`;
+  if(k==0){g.font="800 100px 'Sofia Sans Condensed','Arial Narrow',Impact,sans-serif";g.textAlign='center';g.textBaseline='alphabetic';
+   const fit=L=>Math.min(vw*.9/Math.max(...L.map(l=>g.measureText(l).width))*100,vh*.86/(L.length*.72+(L.length-1)*.1)),all=CV.R.name.toUpperCase().split(' '),W=CV.longest>10?[all[0]]:all,one=[W.join(' ')],two=W,L=fit(one)>fit(two)?one:two,f=fit(L)*.97;
+   g.font=g.font.replace('100px',f+'px');const cap=f*.7,gap=f*.17,tot=L.length*cap+(L.length-1)*gap;L.forEach((l,i)=>g.fillText(l,0,-tot/2+cap+i*(cap+gap)));}
+  if(k==1){const w=Math.min(vw*.82,vh*1.5),h=Math.min(vh*.82,w*1.1),x=-w/2,y=-h/2,b=w/40;sh(110);g.fillRect(x,y,w,h);sh(0);g.fillRect(x+b,y+h*.17,w-2*b,h*.83-b);
+   sh(255);[0,1,2].forEach(i=>g.fillRect(x+h*.05+i*h*.1,y+h*.055,h*.065,h*.065));g.fillRect(x+w*.07,y+h*.25,w*.42,h*.2);sh(150);g.fillRect(x+w*.07,y+h*.52,w*.34,h*.06);g.fillRect(x+w*.07,y+h*.63,w*.28,h*.06);sh(255);g.fillRect(x+w*.07,y+h*.77,w*.2,h*.12);sh(190);g.fillRect(x+w*.56,y+h*.25,w*.36,h*.64);
+   sh(0);g.beginPath();g.arc(x+w*.67,y+h*.42,h*.07,0,7);g.fill();g.beginPath();g.moveTo(x+w*.59,y+h*.84);g.lineTo(x+w*.74,y+h*.5);g.lineTo(x+w*.89,y+h*.84);g.fill();}
+  if(k==2){const tall=vh>vw,u=Math.min(vw,vh),X=tall?vw*.27:vw*.36,Y=tall?vh*.33:vh*.29,r=u*(tall?.13:.13),P=[[-X,0],[0,-Y],[0,Y],[X,0]],Q=tall?[[0,-Y],[-X,0],[X,0],[0,Y]]:P;
+   path=[[Q[0],Q[1],Q[3]],[Q[0],Q[2],Q[3]]];sh(95);g.lineWidth=Math.max(1.6,u*.03);path.forEach(p=>{g.beginPath();p.forEach(q=>g.lineTo(...q));g.stroke()});
+   Q.forEach(([a,b],i)=>{sh(255);if(i==0||i==3){g.fillRect(a-r*1.15,b-r,r*2.3,r*2);sh(60);if(i==0){g.lineWidth=Math.max(1.3,r*.2);g.beginPath();g.moveTo(a-r*.8,b-r*.6);g.lineTo(a,b+r*.15);g.lineTo(a+r*.8,b-r*.6);g.stroke()}else{g.lineWidth=Math.max(1.6,r*.28);g.beginPath();g.moveTo(a-r*.6,b);g.lineTo(a-r*.1,b+r*.5);g.lineTo(a+r*.65,b-r*.5);g.stroke()}}else{g.beginPath();g.arc(a,b,r*1.2,0,7);g.fill();sh(60);g.beginPath();g.arc(a,b,r*.5,0,7);g.fill()}})}
+  if(k==3){const u=Math.min(vw*.34,vh*.62),q=u*.5;g.lineWidth=u*.2;g.lineJoin='miter';g.beginPath();g.moveTo(-u*.55,-q*.8);g.lineTo(-u*1.15,0);g.lineTo(-u*.55,q*.8);g.stroke();g.beginPath();g.moveTo(u*.55,-q*.8);g.lineTo(u*1.15,0);g.lineTo(u*.55,q*.8);g.stroke();sh(215);g.beginPath();g.moveTo(u*.2,-q);g.lineTo(-u*.2,q);g.stroke()}
+  const d=g.getImageData(0,0,C,N).data,o=new Float32Array(n);for(let i=0;i<n;i++)o[i]=d[i*4]/255;return o};
+ const build=()=>{
+  const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;const as=w/h,vw=as>1.2?118:as>.8?80:56,vh=vw/as/Math.cos(A);
+  C=Math.ceil(vw*1.3);N=Math.ceil(vh*1.4);n=C*N;
+  rd.setPixelRatio(Math.min(devicePixelRatio||1,w<700?1.5:1.75));rd.setSize(w,h,false);cam.aspect=as;D=vw/2/(Math.tan(13*Math.PI/180)*as)+LIFT;cam.updateProjectionMatrix();
+  if(mesh){sc.remove(mesh);mesh.geometry.dispose();mesh.material.dispose()}
+  const geo=new THREE.BoxGeometry(.86,24,.86);geo.translate(0,-12,0);mesh=new THREE.InstancedMesh(geo,new THREE.MeshLambertMaterial(),n);mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;
+  mesh.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(n*3),3);
+  H=new Float32Array(n);Vv=new Float32Array(n);S=new Uint8Array(n).fill(cur);K=mesh.instanceColor.array;const m=mesh.instanceMatrix.array;
+  pics=[0,1,2,3].map(k=>draw(k,vw,vh));
+  for(let i=0;i<n;i++){m[i*16]=m[i*16+5]=m[i*16+10]=m[i*16+15]=1;m[i*16+12]=i%C-C/2+.5;m[i*16+14]=(i/C|0)-N/2+.5;const a=pics[cur][i];H[i]=a*LIFT;for(let j=0;j<3;j++)K[i*3+j]=PAL[cur][0][j]+(PAL[cur][1][j]-PAL[cur][0][j])*Math.min(1,a*1.4)}
+  sc.add(mesh);const r=Math.hypot(C,N)/2+6,q=sun.shadow.camera;sun.position.set(-r*.62,r*1.15,-r*.38);q.left=q.bottom=-r;q.right=q.top=r;q.near=1;q.far=r*3.2;q.updateProjectionMatrix();
+  frame(performance.now(),true)};
+ const show=k=>{if(k==cur)return;cur=k;t0=performance.now();[0,1,2,3].forEach(i=>el('t'+i).setAttribute('aria-pressed',i==k));if(still&&mesh){S.fill(k);for(let j=0;j<60;j++)frame(t0,true)}};
+ const frame=(t,once)=>{
+  if(!mesh)return;const m=mesh.instanceMatrix.array,s=still?0:t*.001,wave=(t-t0)*.075;
+  if(!still&&board.offsetHeight>innerHeight*1.5){const p=-board.getBoundingClientRect().top/(board.offsetHeight-innerHeight);show(p<.22?0:p<.48?1:p<.74?2:3)}
+  const pul=cur==2&&!still?path.flatMap((p,j)=>[0,.5].map(o=>{const f=(s*.42+o+j*.25)%1*2,a=p[f|0],b=p[(f|0)+1]||a,q=f%1;return [a[0]+(b[0]-a[0])*q,a[1]+(b[1]-a[1])*q]})):[];
+  rip=rip.filter(r=>t-r[2]<2600);
+  for(let i=0;i<n;i++){
+   const x=m[i*16+12],z=m[i*16+14];if(S[i]!=cur&&Math.hypot(x,z)<wave)  {S[i]=cur;Vv[i]+=1.1}
+   const a=pics[S[i]][i];let g=a*LIFT+(1-a)*.42*(Math.sin(x*.17+s*1.1)+Math.sin(z*.21-s*.9+x*.06));
+   const dx=x-mx,dz=z-mz,r2=dx*dx+dz*dz;if(r2<260){const e=Math.exp(-r2/46);g+=a>.3?-e*a*LIFT*.85:e*3.6}
+   for(const q of pul){const d=(x-q[0])**2+(z-q[1])**2;if(d<9)g=Math.max(g,LIFT*.95*(1-d/14))}
+   for(const r of rip){const d=Math.hypot(x-r[0],z-r[1])-(t-r[2])*.045;if(d*d<30)g+=3.2*Math.exp(-d*d/7)*(1-(t-r[2])/2600)}
+   Vv[i]=(Vv[i]+(g-H[i])*.1)*.76;H[i]+=Vv[i];m[i*16+13]=H[i];
+   const P=PAL[S[i]],l=Math.min(1,Math.max(0,(H[i]-1.3)/(LIFT*.5)));
+   for(let j=0;j<3;j++){const k=i*3+j;K[k]+=(P[0][j]+(P[1][j]-P[0][j])*l-K[k])*.2}}
+  mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true;
+  cx+=(px-cx)*.05;cy+=(py-cy)*.05;const b=A+cy*.12;cam.position.set(Math.sin(cx*.16)*D,Math.cos(b)*D,Math.sin(b)*D);cam.lookAt(0,1,0);rd.render(sc,cam);
+  if(!once&&vis)requestAnimationFrame(q=>frame(q))};
+ const ray=new THREE.Raycaster(),pl=new THREE.Plane(new THREE.Vector3(0,1,0),-3),hit=new THREE.Vector3();
+ const aim=e=>{const r=view.getBoundingClientRect();px=(e.clientX-r.left)/r.width*2-1;py=(e.clientY-r.top)/r.height*2-1;ray.setFromCamera({x:px,y:-py},cam);if(ray.ray.intersectPlane(pl,hit)){mx=hit.x;mz=hit.z}};
+ if(!still){view.addEventListener('pointermove',aim);view.addEventListener('pointerdown',e=>{aim(e);rip.push([mx,mz,performance.now()])});['pointerleave','pointercancel'].forEach(k=>view.addEventListener(k,()=>{mx=mz=1e3;px=py=0}))}
+ [0,1,2,3].forEach(k=>el('t'+k).onclick=()=>still?show(k):scrollTo({top:board.offsetTop+(board.offsetHeight-innerHeight)*[0,.35,.61,.9][k],behavior:'smooth'}));
+ const go=()=>{el('fall').hidden=true;let w=0,h=0;
+  const sizer=new ResizeObserver(()=>{const a=view.clientWidth,b=view.clientHeight;if(a==w&&Math.abs(b-h)<2)return;w=a;h=b;build()});sizer.observe(view);
+  const seen=new IntersectionObserver(([e])=>{const was=vis;vis=e.isIntersecting&&!still;if(vis&&!was)requestAnimationFrame(q=>frame(q))});seen.observe(view)};
+ Promise.race([document.fonts.load("800 100px 'Sofia Sans Condensed'",CV.R.name.toUpperCase()),new Promise(r=>setTimeout(r,2500))]).then(go,go);
+}}
+</script>
+</body>
+</html>

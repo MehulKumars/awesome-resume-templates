@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resume</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..700&display=swap">
+<style>
+/* A 12-column grid on grey. Large type, wide setting, everything hangs from the same top edge. */
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#d9dcdd;color:#0c1a4b;font:400 17px/1.5 Archivo,Helvetica,Arial,sans-serif}
+.w{padding:clamp(20px,3vw,44px) clamp(18px,3vw,44px) 60px;max-width:1500px;margin:auto}
+h1,h2,h3,p,ul{margin:0;font-weight:500}
+header{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:40px 24px;padding-bottom:clamp(50px,8vw,120px)}
+header p{grid-column:span 3}
+header p.s{grid-column:span 6;font-size:clamp(20px,2vw,29px);line-height:1.25;letter-spacing:-.015em;text-wrap:pretty}
+h1{grid-column:1/-1;font-stretch:125%;font-size:clamp(44px,11.4vw,176px);line-height:.88;letter-spacing:-.065em;margin-left:-.05em}
+section{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:0 24px;border-top:3px solid;padding:14px 0 clamp(40px,5vw,80px)}
+h2{grid-column:span 3;font-size:clamp(23px,2vw,30px);letter-spacing:-.03em;line-height:1.15;padding-bottom:20px}
+.c{grid-column:span 9;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 24px}
+.c.wide{grid-template-columns:minmax(0,1fr)}
+.job{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:4px 24px;break-inside:avoid}
+h3{font-size:clamp(20px,1.7vw,25px);line-height:1.2;letter-spacing:-.02em}
+.c p{margin-top:5px}
+ul{list-style:none;padding:0}li{margin-top:9px}
+a{color:inherit;text-underline-offset:4px;text-decoration-thickness:2px;overflow-wrap:anywhere}
+a:hover{background:#0c1a4b;color:#fff}
+:focus-visible{outline:3px solid;outline-offset:3px}
+@media(max-width:800px){header p,header p.s,h2,.c{grid-column:1/-1}header{gap:18px}.job{grid-template-columns:minmax(0,1fr)}.c{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}}
+@media print{@page{margin:13mm}body{background:#fff;font-size:9.5pt}.w{padding:0}h1{font-size:46pt}header{padding-bottom:9mm;gap:5mm}section{padding-bottom:6mm}h3{font-size:11pt}h2,header p.s{font-size:13pt}.c{gap:4mm 6mm}}
+</style>
+</head>
+<body><div class="w" id="page"></div>
+<script src="../../../resume.js"></script>
+<script src="../../../shared.js"></script>
+<script>
+const { R, esc, href, years, mail } = CV;
+const link = (item) => (item.url ? `<a href="${href(item.url)}">${esc(item.name)}</a>` : esc(item.name));
+const section = (title, items, wide = '') => (items.length ? `<section><h2>${title}</h2><div class="c ${wide}">${items.join('')}</div></section>` : '');
+
+document.getElementById('page').innerHTML = `<header>
+    <h1>${esc(R.name)}</h1>
+    <p class="s">${esc(R.summary)}</p>
+    <p>${esc(R.role)}<br>${esc(R.location)}</p>
+    <p><a href="${mail}">${esc(R.email)}</a>${R.links.map((l) => `<br><a href="${href(l.url)}">${esc(l.label)}</a>`).join('')}</p></header>
+  ${section('Experience', R.work.map((j) => `<article class="job"><div><h3>${esc(j.company)}</h3><p>${esc(j.role)}<br>${years(j)}</p></div><div><h3>${esc(j.summary)}</h3><ul>${j.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul></div></article>`), 'wide')}
+  ${section('Projects', R.projects.map((p) => `<article><h3>${link(p)}</h3><p>${esc(p.text)}</p><p>${esc(p.stack.join(', '))}</p></article>`))}
+  ${section('Open source', R.openSource.map((o) => `<article><h3>${link(o)}</h3><p>${esc(o.text)}</p></article>`))}
+  ${section('Skills', R.skills.map((s) => `<article><h3>${esc(s.group)}</h3><p>${s.items.map(esc).join('<br>')}</p></article>`))}
+  ${section('Education', R.education.map((e) => `<article class="job"><div><h3>${esc(e.school)}</h3></div><div><p>${esc(e.course)}<br>${years(e)}</p></div></article>`), 'wide')}`;
+</script>
+</body>
+</html>

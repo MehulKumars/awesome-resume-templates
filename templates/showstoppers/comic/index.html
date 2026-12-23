@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resume</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@400;700&display=swap">
+<style>
+/* A comic. Jobs are scenes, projects are sound effects. All art is drawn here in SVG. */
+:root{--k:#15110f;--y:#ffd60a;--c:#19b5ec;--m:#f0317f;--g:#33c16b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--k);font:700 17px/1.4 'Comic Neue','Comic Sans MS',cursive}
+h1,h2,h3{font-family:Bangers,Impact,sans-serif;font-weight:400;margin:0;letter-spacing:.02em}
+p,ul{margin:0}
+.book{max-width:1280px;margin:auto;padding:clamp(12px,2.4vw,32px);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(12px,1.5vw,20px)}
+.p{position:relative;border:5px solid var(--k);overflow:hidden;background:var(--b,#fff)}
+.art{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cover{grid-column:1/-1;min-height:min(88vh,760px);display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:clamp(16px,3vw,40px)}
+.cover>*:not(.art){position:relative}
+h1{font-size:calc(clamp(78px,17vw,236px)*var(--fit,1));line-height:.8;color:#fff;-webkit-text-stroke:clamp(8px,1.1vw,16px) var(--k);paint-order:stroke fill;filter:drop-shadow(.045em .05em 0 var(--k));transform:rotate(-4deg);transform-origin:0 50%;margin-top:.15em;max-width:6.5ch}
+.cap{background:var(--y);border:3px solid var(--k);padding:8px 13px;display:inline-block;max-width:44ch}
+.cover .cap{background:#fff;font-size:clamp(17px,1.6vw,21px)}
+.job{grid-column:span 3;min-height:560px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:200px;padding:14px}
+.job.full{grid-column:1/-1;min-height:480px;gap:150px}
+.job>div{position:relative}
+.job h2{font-size:34px;line-height:1}
+.say{background:#fff;border:4px solid var(--k);border-radius:28px;padding:15px 20px;max-width:52ch;align-self:flex-end}
+.say ul{padding-left:1.1em}.say li+li{margin-top:7px}
+.say::before{content:'';position:absolute;left:44%;top:-34px;width:34px;height:36px;background:#fff;border-left:4px solid var(--k);border-top:4px solid var(--k);transform:skewX(-24deg) rotate(0);clip-path:polygon(0 0,100% 100%,0 100%)}
+.pow{grid-column:span 2;min-height:430px;display:flex;flex-direction:column;justify-content:flex-end;padding:0}
+.pow h2{position:absolute;left:0;right:0;top:92px;text-align:center;font-size:clamp(44px,5.4vw,76px);line-height:.9;transform:rotate(-7deg);color:var(--b);-webkit-text-stroke:9px var(--k);paint-order:stroke fill;transition:transform .15s}
+.pow:hover h2{transform:rotate(-3deg) scale(1.09)}
+.pow h2 a{color:inherit;text-decoration:none}
+.pow .txt{position:relative;background:#fff;border-top:4px solid var(--k);padding:14px 16px}
+.txt p+p{margin-top:6px;font-weight:400}
+.half{grid-column:span 3;padding:22px 24px 26px}
+.half h2{font-size:42px;line-height:1;margin-bottom:10px}
+.half h3{font-size:25px;margin-top:14px}
+.half>*:not(.art){position:relative}
+.end{grid-column:1/-1;padding:clamp(24px,5vw,64px);text-align:center}
+.end>*:not(.art){position:relative}
+.end h2{font-size:clamp(44px,8vw,110px);line-height:.95}
+.end a.m{display:inline-block;background:#fff;border:4px solid var(--k);padding:12px 20px;margin:22px 0 16px;font-size:clamp(17px,2.4vw,28px);overflow-wrap:anywhere}
+a{color:inherit}
+:focus-visible{outline:4px solid var(--k);outline-offset:4px;box-shadow:0 0 0 4px #fff}
+@media(max-width:760px){.p{grid-column:1/-1!important}.job{min-height:540px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><circle cx="7" cy="7" r="3.4" fill="#15110f" opacity=".17"/></pattern>
+<pattern id="white" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><circle cx="8" cy="8" r="4.6" fill="#fff" opacity=".55"/></pattern>
+</defs></svg>
+<main class="book" id="book"></main>
+<script src="../../../resume.js"></script>
+<script src="../../../shared.js"></script>
+<script>
+const { R, esc, href, years, mail, fit } = CV;
+document.body.style.setProperty('--fit', fit(7));
+const phone = matchMedia('(max-width: 760px)').matches;
+const K = '#15110f', INK = `stroke="${K}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"`;
+const svg = (box, art, fit = 'xMidYMid slice') => `<svg class="art" viewBox="${box}" preserveAspectRatio="${fit}" aria-hidden="true">${art}</svg>`;
+
+const rays = (cx, cy, colour, n = 16) => Array.from({ length: n }, (_, i) => {
+  const a = (i / n) * 6.283, b = a + 3.1416 / n, r = 2000;
+  return `<path d="M${cx} ${cy}L${(cx + Math.cos(a) * r) | 0} ${(cy + Math.sin(a) * r) | 0}L${(cx + Math.cos(b) * r) | 0} ${(cy + Math.sin(b) * r) | 0}Z" fill="${colour}"/>`;
+}).join('');
+const burst = (cx, cy, r, colour, n = 13) => `<path d="M${Array.from({ length: n * 2 }, (_, i) => {
+  const a = (i / n) * 3.1416 - 1.4, q = i % 2 ? r * 0.7 : r * (1 + 0.16 * Math.sin(i * 7));
+  return `${(cx + Math.cos(a) * q * 1.25) | 0} ${(cy + Math.sin(a) * q * 0.8) | 0}`;
+}).join('L')}Z" fill="${colour}" ${INK}/>`;
+
+// The lead character, seen from the front at a laptop. Origin is the middle of the desk edge.
+const hero = (shirt, mood) => `<g>
+  <path d="M-118 0C-122-92-84-122-34-130H34C84-122 122-92 118 0Z" fill="${shirt}" ${INK}/>
+  <path d="M34-130C84-122 122-92 118 0H70C78-60 62-100 34-130Z" fill="${K}" opacity=".22"/>
+  <path d="M-22-150H22V-122Q0-100-22-122Z" fill="#b8734a" ${INK}/>
+  <path d="M-64-250C-92-190-96-140-70-112C-40-120-40-160-44-210ZM64-250C92-190 96-140 70-112C40-120 40-160 44-210Z" fill="${K}"/>
+  <path d="M-52-232C-54-166-34-136 0-134C34-136 54-166 52-232C40-280-40-280-52-232Z" fill="#d08a5b" ${INK}/>
+  <path d="M-60-214C-74-300-20-318 10-304C58-308 76-262 60-212C50-232 40-246 30-262C4-244-34-248-44-244C-52-236-56-226-60-214Z" fill="${K}"/>
+  <path d="M-8-296C16-300 38-290 46-274" fill="none" stroke="#19b5ec" stroke-width="5" stroke-linecap="round"/>
+  ${mood === 'shock'
+    ? `<circle cx="-21" cy="-206" r="12" fill="#fff" ${INK}/><circle cx="21" cy="-206" r="12" fill="#fff" ${INK}/><circle cx="-21" cy="-205" r="3.5"/><circle cx="21" cy="-205" r="3.5"/><ellipse cx="0" cy="-164" rx="11" ry="15" fill="${K}"/><path d="M-34-228l16-7M34-228l-16-7" ${INK} fill="none"/>`
+    : `<path d="M-32-205q11-12 22 0M10-205q11-12 22 0" fill="none" ${INK}/><path d="M-20-170Q2-150 22-174" fill="none" ${INK}/><path d="M-36-224l22-4M14-230l22 2" ${INK} fill="none"/>`}
+  <path d="M-4-196l-6 16h9" fill="none" stroke="${K}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M-96 0L-84-78H84L96 0Z" fill="#fff" ${INK}/><path d="M52-78H84L96 0H60Z" fill="${K}" opacity=".18"/><circle cy="-40" r="10" fill="${shirt}" stroke="${K}" stroke-width="4"/>
+</g>`;
+const desk = (y, colour) => `<path d="M-900 ${y}H1900V1400H-900Z" fill="${colour}" ${INK}/><path d="M-900 ${y + 22}H1900" ${INK}/>`;
+const city = (base, fill, seed) => Array.from({ length: 22 }, (_, i) => {
+  const h = 90 + ((i * 73 + seed * 41) % 190), x = i * 62 - 60;
+  return `<path d="M${x} ${base}V${base - h}h62V${base}z" fill="${fill}" stroke="${K}" stroke-width="4"/>` + [0, 1, 2].map((r) => `<path d="M${x + 14} ${base - h + 20 + r * 30}h11v15h-11zM${x + 36} ${base - h + 20 + r * 30}h11v15h-11z" fill="${(i + r) % 3 ? '#ffd60a' : K}"/>`).join('');
+}).join('');
+
+const cover = svg(phone ? '500 0 720 720' : '0 0 1200 720', `<path d="M-900-900H2100V1600H-900Z" fill="#19b5ec"/>${rays(860, 400, '#ffd60a')}<path d="M-900-900H2100V1600H-900Z" fill="url(#dots)"/>${city(720, '#0f77ad', 3)}<g transform="translate(860 650) scale(${phone ? 1.25 : 1.75})">${hero('#f0317f')}</g>${desk(648, '#ffd60a')}`, phone ? 'xMidYMax slice' : 'xMaxYMax slice');
+
+const SCENES = [
+  { bg: '#ffd60a', shirt: '#19b5ec', back: `<path d="M330 90h230v190H330z" fill="#19b5ec" ${INK}/><path d="M445 90v190M330 185h230" ${INK}/><circle cx="510" cy="135" r="22" fill="#fff"/>` },
+  { bg: '#f0317f', shirt: '#ffd60a', back: `<g transform="translate(372 40)"><path d="M10 200h190v16H10z" fill="#fff" ${INK}/>${[50, 84, 122, 160].map((x, i) => `<path d="M${x} ${132 + i * 7}h26v${68 - i * 7}h-26z" fill="${['#ffd60a', '#19b5ec', '#fff', '#33c16b'][i]}" ${INK}/>`).join('')}</g>` },
+  { bg: '#33c16b', shirt: '#f0317f', back: city(520, '#1d8a49', 5), mood: 'shock' },
+  { bg: '#19b5ec', shirt: '#33c16b', back: rays(300, 300, '#ffffff55', 12) },
+];
+const scene = (i, wide) => { const s = SCENES[i % 4]; return svg(wide ? '-420 130 1200 540' : '0 0 600 700', `<path d="M-900-900H1900V1600H-900Z" fill="${s.bg}"/><path d="M-900-900H1900V1600H-900Z" fill="url(#dots)"/>${s.back}<g transform="translate(300 470) scale(1.02)">${hero(s.shirt, s.mood)}</g>${desk(468, '#fff')}`); };
+
+const COLOURS = ['#f0317f', '#19b5ec', '#33c16b'];
+const jobs = R.work.map((j, i, all) => `<section class="p job ${all.length % 2 && i === all.length - 1 ? 'full' : ''}">${scene(i, all.length % 2 && i === all.length - 1)}
+  <div class="cap"><h2>${esc(j.company)}</h2><p>${esc(j.role)}, ${years(j)}</p></div>
+  <div class="say">${esc(j.summary)}${j.points.length ? `<ul>${j.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}</div></section>`).join('');
+const pows = R.projects.map((p, i) => `<section class="p pow" style="--b:${COLOURS[(i + 1) % 3]}">${svg('0 0 400 460', `<path d="M-600-600H1000V1000H-600Z" fill="${COLOURS[i % 3]}"/>${rays(200, 135, '#ffffff40', 14)}<path d="M-600-600H1000V1000H-600Z" fill="url(#white)" opacity=".6"/>${burst(200, 135, 142, '#ffd60a')}`, 'xMidYMin slice')}
+  <h2><a href="${href(p.url)}">${esc(p.name)}!</a></h2><div class="txt"><p>${esc(p.text)}</p><p>${esc(p.stack.join(', '))}</p></div></section>`).join('');
+
+document.getElementById('book').innerHTML = `
+  <header class="p cover">${cover}<h1>${esc(R.name)}</h1><p class="cap">${esc(R.role)}, ${esc(R.location)}. ${esc(R.summary)}</p></header>
+  ${jobs}${pows}
+  ${!R.skills.length ? '' : `<section class="p half" style="--b:#ffd60a">${svg('0 0 600 400', '<path d="M0 0H600V400H0Z" fill="url(#dots)"/>')}<h2>Powers</h2>${R.skills.map((s) => `<h3>${esc(s.group)}</h3><p>${esc(s.items.join(', '))}</p>`).join('')}</section>`}
+  ${!R.openSource.length && !R.education.length ? '' : `<section class="p half">${R.openSource.length ? '<h2>Free issues</h2>' : ''}${R.openSource.map((o) => `<h3><a href="${href(o.url)}">${esc(o.name)}</a></h3><p>${esc(o.text)}</p>`).join('')}
+  ${R.education.length ? `<h2 style="margin-top:28px">Origin story</h2>${R.education.map((e) => `<p>${esc(e.course)}, ${esc(e.school)}, ${years(e)}</p>`).join('')}` : ''}</section>`}
+  <footer class="p end" style="--b:#19b5ec">${svg('0 0 1200 400', rays(600, 200, '#ffd60a', 20) + '<path d="M0 0H1200V400H0Z" fill="url(#dots)"/>')}<h2>To be continued with you?</h2><a class="m" href="${mail}">${esc(R.email)}</a><p>${R.links.map((l) => `<a class="cap" href="${href(l.url)}">${esc(l.label)}</a>`).join(' ')}</p></footer>`;
+</script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resume</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Titan+One&display=swap">
+<style>
+/* An avocado fridge door. Everything on it can be dragged. */
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:#23211c;font:400 17px/1.45 Kalam,'Comic Sans MS',cursive;background:#7c9440;background-image:linear-gradient(100deg,#8ea650,#7c9440 30%,#768e3a 70%,#5f7530);background-attachment:fixed}
+html,body{overflow-x:clip}
+.door{max-width:1320px;margin:auto;padding:34px clamp(20px,5vw,70px) 110px;position:relative}
+.bar{position:fixed;right:16px;top:16vh;width:26px;height:54vh;border-radius:14px;background:linear-gradient(90deg,#8b8f8f,#fff 35%,#c9cccb 55%,#7e8281);box-shadow:-9px 10px 0 #0000002b}
+h1{margin:0;font-weight:400;font-family:'Titan One',Impact,sans-serif;font-size:calc(clamp(62px,14.4vw,196px)*var(--fit,1));line-height:1;padding:.05em 0 .16em}
+h1 .w{display:inline-block;white-space:nowrap;margin-right:.28em}
+h1 .l{display:inline-block;color:var(--c);transform:translate(var(--x,0px),var(--y,0px)) rotate(var(--r));text-shadow:0 .012em 0 var(--d),0 .024em 0 var(--d),0 .036em 0 var(--d),0 .048em 0 var(--d),.03em .1em .03em #0000004d}
+.stuff{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:44px 34px;align-items:start}
+.n{position:relative;grid-column:span var(--s,4);background:var(--b,#fff);padding:50px 22px 24px;transform:translate(var(--x,0px),var(--y,0px)) rotate(var(--r,0deg));box-shadow:0 1px 1px #0003,5px 9px 0 #0000002e}
+.drag{touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+.drag.on{cursor:grabbing;z-index:9}
+.n::before{content:'';position:absolute;top:11px;left:calc(50% - 15px);width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 36% 32%,#fff9 0 13%,transparent 15%),var(--m,#d8322a);box-shadow:inset -4px -5px 0 #0003,2px 4px 0 #0000003d}
+h2,h3,p,ul{margin:0}
+h2{font-size:27px;line-height:1.15;font-weight:700}
+h3{font-size:19px;font-weight:700}
+.lined{background:repeating-linear-gradient(#0000 0 27px,#9cc3e4 27px 28px) 0 14px,linear-gradient(90deg,#0000 38px,#ef8b8b 38px 40px,#0000 40px),#fff;padding-left:54px;line-height:28px}
+.lined h2{line-height:28px}
+.n ul{padding-left:1em}
+.photo{padding:52px 14px 18px;background:#fbfbf9}
+.photo svg{display:block;width:100%;margin-bottom:12px}
+.menu{background:#d8322a;color:#fff;font-weight:700}
+.menu h2{text-align:center;border-bottom:3px dotted;padding-bottom:9px;margin-bottom:9px;font-family:'Titan One',Impact,sans-serif;font-weight:400}
+.menu h3{margin-top:9px;font-weight:700;color:#ffe184}
+.menu p{font-weight:400}
+.post{background:linear-gradient(90deg,#0000 calc(56% - 1px),#23211c 0 56%,#0000 0),#e9f3f8;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.7fr);gap:14%;min-height:270px}
+.post .m{font-size:clamp(18px,1.7vw,23px);font-weight:700;overflow-wrap:anywhere}
+.post .r{display:flex;flex-direction:column;gap:9px}
+.post .r svg{width:78px;align-self:end}
+a{color:inherit;text-underline-offset:3px;-webkit-user-drag:none}
+:focus-visible{outline:3px solid #23211c;outline-offset:3px}
+button{position:fixed;left:18px;bottom:18px;z-index:10;font:700 17px Kalam,cursive;color:#23211c;background:#fff;border:0;box-shadow:3px 5px 0 #0000003d;padding:11px 18px;cursor:pointer}
+.tidy .n,.tidy .l{transition:transform .5s cubic-bezier(.3,1.4,.5,1)}
+@media(max-width:900px){.n{grid-column:span 6}.bar{display:none}}
+@media(max-width:620px){.n{grid-column:1/-1}.stuff{gap:34px}.door{padding-inline:18px}h1 .w{display:block}}
+@media(prefers-reduced-motion:reduce){.tidy .n,.tidy .l{transition:none}}
+</style>
+</head>
+<body>
+<div class="bar" aria-hidden="true"></div>
+<main class="door"><h1 id="name"></h1><div class="stuff" id="stuff"></div></main>
+<button id="tidy" type="button">Tidy the fridge</button>
+<script src="../../../resume.js"></script>
+<script src="../../../shared.js"></script>
+<script>
+const { R, esc, href, years, mail, fit } = CV;
+document.body.style.setProperty('--fit', fit(8.5));
+const $ = (id) => document.getElementById(id);
+const PLASTIC = [['#e8392f', '#a81f17'], ['#ffd02e', '#c79300'], ['#2c86e0', '#175aa0'], ['#ff8a1f', '#bf5a00'], ['#f5f2e8', '#b9b4a2']];
+
+$('name').setAttribute('aria-label', R.name);
+let k = 0;
+$('name').innerHTML = R.name.split(/\s+|(?<=-)/).map((w) => `<span class="w" aria-hidden="true">${[...w].map((ch) => {
+  const [c, d] = PLASTIC[(k * 3 + (k >> 2)) % 5], r = [-6, 4, -2, 7, -4, 3, 8, -7][k++ % 8];
+  return `<span class="l drag" style="--c:${c};--d:${d};--r:${r}deg">${esc(ch)}</span>`;
+}).join('')}</span>`).join('');
+
+// Children's drawings for the project photos. They repeat if you have more than four projects.
+const pen = 'fill="none" stroke="#23211c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"';
+const DRAWINGS = [
+  `<path d="M0 0H300V210H0Z" fill="#9ed8ee"/><path d="M0 150Q80 118 160 150T300 140V210H0Z" fill="#5fae57"/><circle cx="252" cy="42" r="24" fill="#ffd02e"/><path d="M80 82h118v88H80z" fill="#fff" ${pen.replace('fill="none"', '')}/><path d="M68 84L139 34L210 84Z" fill="#e8392f"/><path d="M68 84L139 34L210 84Z" ${pen}/><path d="M124 170v-40h30v40M94 100h22v20H94zM162 100h22v20h-22z" ${pen}/>`,
+  `<path d="M0 0H300V210H0Z" fill="#ffd9a3"/><path d="M0 172H300V210H0Z" fill="#d88f3c"/><path d="M96 66h108v80H96z" fill="#2c86e0"/><path d="M96 66h108v80H96zM150 66V42M112 146v26M188 146v26M96 100H66l-10 22M204 100h30l10-22M126 124h48" ${pen}/><circle cx="150" cy="34" r="9" fill="#e8392f"/><circle cx="128" cy="94" r="9" fill="#fff"/><circle cx="172" cy="94" r="9" fill="#fff"/><circle cx="130" cy="95" r="3.5"/><circle cx="174" cy="95" r="3.5"/>`,
+  `<path d="M0 0H300V210H0Z" fill="#253a7a"/>${[[40, 36], [92, 70], [246, 44], [210, 92], [54, 128]].map(([x, y]) => `<path d="M${x - 7} ${y}h14M${x} ${y - 7}v14" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`).join('')}<path d="M150 26C182 58 180 108 170 140H130C120 108 118 58 150 26Z" fill="#fff"/><path d="M128 104L98 146L132 138ZM172 104L202 146L168 138Z" fill="#e8392f"/><path d="M136 144Q150 206 164 144Z" fill="#ffd02e"/><circle cx="150" cy="82" r="13" fill="#2c86e0"/>`,
+  `<path d="M0 0H300V210H0Z" fill="#fff"/><path d="M0 120Q50 98 100 120T200 120T300 120V210H0Z" fill="#2c86e0"/><path d="M80 116H220L194 158H106Z" fill="#e8392f"/><path d="M150 116V34L206 100H150" fill="#ffd02e"/><path d="M80 116H220L194 158H106ZM150 116V34L206 100H150" ${pen}/>`,
+];
+const tilt = [-2.2, 1.6, -1, 2.4, -1.7, 1.1, 2, -2.6, 0.8, -1.2];
+let t = 0;
+const note = (cls, span, magnet, html, paper = '') => `<section class="n drag ${cls}" style="--s:${span};--m:${magnet};--r:${tilt[t++ % 10]}deg;${paper && `--b:${paper}`}">${html}</section>`;
+const link = (item) => (item.url ? `<a href="${href(item.url)}">${esc(item.name)}</a>` : esc(item.name));
+
+$('stuff').innerHTML = [
+  note('', 5, '#e8392f', `<h2>${esc(R.role)}</h2><p>${esc(R.summary)}</p>`, '#ffef8a'),
+  ...R.work.map((j, i) => note('lined', i % 3 === 0 ? 7 : 6, PLASTIC[(i + 2) % 4][0], `<h2>${esc(j.company)}</h2><p>${esc(j.role)}, ${years(j)}</p><p>${esc(j.summary)}</p><ul>${j.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>`)),
+  ...R.projects.map((p, i) => note('photo', 4, PLASTIC[(i + 1) % 4][0], `<svg viewBox="0 0 300 210" aria-hidden="true">${DRAWINGS[i % 4]}</svg><h2>${link(p)}</h2><p>${esc(p.text)}</p>`)),
+  R.skills.length ? note('menu', 4, '#ffd02e', `<h2>On the menu</h2>${R.skills.map((s) => `<h3>${esc(s.group)}</h3><p>${esc(s.items.join(', '))}</p>`).join('')}`) : '',
+  R.openSource.length ? note('', 4, '#2c86e0', `<h2>Help yourself (open source)</h2>${R.openSource.map((o) => `<h3>${link(o)}</h3><p>${esc(o.text)}</p>`).join('')}`, '#ffc3d6') : '',
+  R.education.length ? note('', 4, '#ff8a1f', `<h2>School</h2>${R.education.map((e) => `<p><b>${esc(e.course)}</b><br>${esc(e.school)}<br>${years(e)}</p>`).join('')}`, '#bfe8d2') : '',
+  note('post', 12, '#e8392f', `<div><h2>Write to me!</h2><p>I’m in ${esc(R.location)}.</p><p class="m"><a href="${mail}">${esc(R.email)}</a></p></div><div class="r"><svg viewBox="0 0 80 96" aria-hidden="true"><path d="M2 2h76v92H2z" fill="#2c86e0" stroke="#fff" stroke-width="4" stroke-dasharray="6 5"/><path d="M12 74L34 42L48 60L56 50L68 74Z" fill="#fff"/><circle cx="56" cy="28" r="9" fill="#ffd02e"/></svg>${R.links.map((l) => `<a href="${href(l.url)}">${esc(l.label)}</a>`).join('')}</div>`),
+].join('');
+
+// Dragging. A short press on a link still opens it; on touch, sideways drags move things and vertical ones scroll.
+let held = null;
+document.addEventListener('pointerdown', (e) => {
+  const el = e.target.closest('.drag');
+  if (!el || e.button) return;
+  held = { el, id: e.pointerId, x: e.clientX, y: e.clientY, ox: +(el.dataset.x || 0), oy: +(el.dataset.y || 0), moved: false };
+});
+document.addEventListener('pointermove', (e) => {
+  if (!held || e.pointerId !== held.id) return;
+  const dx = e.clientX - held.x, dy = e.clientY - held.y;
+  if (!held.moved && Math.hypot(dx, dy) < 6) return;
+  held.moved = true;
+  held.el.classList.add('on');
+  held.el.dataset.x = held.ox + dx; held.el.dataset.y = held.oy + dy;
+  held.el.style.setProperty('--x', `${held.ox + dx}px`);
+  held.el.style.setProperty('--y', `${held.oy + dy}px`);
+});
+let justDragged = false;
+const drop = () => { if (!held) return; held.el.classList.remove('on'); justDragged = held.moved; held = null; setTimeout(() => (justDragged = false)); };
+document.addEventListener('pointerup', drop);
+document.addEventListener('pointercancel', drop);
+document.addEventListener('click', (e) => justDragged && e.preventDefault(), true);
+document.addEventListener('dragstart', (e) => e.preventDefault());
+$('tidy').onclick = () => {
+  document.body.classList.add('tidy');
+  document.querySelectorAll('.drag').forEach((el) => { el.style.removeProperty('--x'); el.style.removeProperty('--y'); delete el.dataset.x; delete el.dataset.y; });
+  setTimeout(() => document.body.classList.remove('tidy'), 600);
+};
+</script>
+</body>
+</html>
