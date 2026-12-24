@@ -4,18 +4,20 @@ Resume websites that look nothing like each other. You write your details once, 
 
 There is nothing to install and no build step. Each template is one HTML file.
 
+**[Try them all in your browser](https://mehulkumars.github.io/awesome-resume-templates/)**
+
 ## Showstoppers
 
 For portfolios, creative roles and anyone who'd rather be remembered than skimmed.
 
-![A wall of 3D blocks spelling a name](previews/pin-board.jpg)
+[![A wall of 3D blocks spelling a name](previews/pin-board.jpg)](https://mehulkumars.github.io/awesome-resume-templates/templates/showstoppers/pin-board/)
 
-**[Pin board](templates/showstoppers/pin-board)**<br>Your name in thousands of 3D pins that react to the cursor and re-form as you scroll.
+**[Pin board](https://mehulkumars.github.io/awesome-resume-templates/templates/showstoppers/pin-board/)** ([code](templates/showstoppers/pin-board))<br>Your name in thousands of 3D pins that react to the cursor and re-form as you scroll.
 
 | | |
 |---|---|
-| ![Maquette](previews/maquette.jpg)<br>**[Maquette](templates/showstoppers/maquette)**<br>Your career as an architect's model. Each job is a storey, as tall as the time you spent there, and the day passes as you scroll. | ![Glass](previews/glass.jpg)<br>**[Glass](templates/showstoppers/glass)**<br>Poured glass drifts over your name and projects, bending and splitting what's printed underneath. |
-| ![Silk](previews/silk.jpg)<br>**[Silk](templates/showstoppers/silk)**<br>Printed banners on simulated cloth. Push them with the cursor; a new one drops in for each project. | ![Marbling](previews/marbling.jpg)<br>**[Marbling](templates/showstoppers/marbling)**<br>Comb the ink with your cursor and watch it move through your name. Every project gets its own sheet. |
+| [![Maquette](previews/maquette.jpg)](https://mehulkumars.github.io/awesome-resume-templates/templates/showstoppers/maquette/)<br>**[Maquette](https://mehulkumars.github.io/awesome-resume-templates/templates/showstoppers/maquette/)** ([code](templates/showstoppers/maquette))<br>Your career as an architect's model. Each job is a storey, as tall as the time you spent there, and the day passes as you scroll. | [![Glass](previews/glass.jpg)](https://mehulkumars.github.io/awesome-resume-templates/templates/showstoppers/glass/)<br>**[Glass](https://mehulkumars.github.io/awesome-resume-templates/templates/showstoppers/glass/)** ([code](templates/showstoppers/glass))<br>Poured glass drifts over your name and projects, bending and splitting what's printed underneath. |
+| [![Silk](previews/silk.jpg)](https://mehulkumars.github.io/awesome-resume-templates/templates/showstoppers/silk/)<br>**[Silk](https://mehulkumars.github.io/awesome-resume-templates/templates/showstoppers/silk/)** ([code](templates/showstoppers/silk))<br>Printed banners on simulated cloth. Push them with the cursor; a new one drops in for each project. | [![Marbling](previews/marbling.jpg)](https://mehulkumars.github.io/awesome-resume-templates/templates/showstoppers/marbling/)<br>**[Marbling](https://mehulkumars.github.io/awesome-resume-templates/templates/showstoppers/marbling/)** ([code](templates/showstoppers/marbling))<br>Comb the ink with your cursor and watch it move through your name. Every project gets its own sheet. |
 
 ## Professional
 
@@ -23,7 +25,7 @@ For applications, recruiters and printers. No animation.
 
 | | | |
 |---|---|---|
-| ![Quiet page](previews/quiet-page.jpg)<br>**[Quiet page](templates/professional/quiet-page)**<br>One serif typeface, black on white. | ![Side column](previews/side-column.jpg)<br>**[Side column](templates/professional/side-column)**<br>Contact and skills on the left, history on the right. | ![Wide grid](previews/wide-grid.jpg)<br>**[Wide grid](templates/professional/wide-grid)**<br>Big type on a strict grid. |
+| [![Quiet page](previews/quiet-page.jpg)](https://mehulkumars.github.io/awesome-resume-templates/templates/professional/quiet-page/)<br>**[Quiet page](https://mehulkumars.github.io/awesome-resume-templates/templates/professional/quiet-page/)** ([code](templates/professional/quiet-page))<br>One serif typeface, black on white. | [![Side column](previews/side-column.jpg)](https://mehulkumars.github.io/awesome-resume-templates/templates/professional/side-column/)<br>**[Side column](https://mehulkumars.github.io/awesome-resume-templates/templates/professional/side-column/)** ([code](templates/professional/side-column))<br>Contact and skills on the left, history on the right. | [![Wide grid](previews/wide-grid.jpg)](https://mehulkumars.github.io/awesome-resume-templates/templates/professional/wide-grid/)<br>**[Wide grid](https://mehulkumars.github.io/awesome-resume-templates/templates/professional/wide-grid/)** ([code](templates/professional/wide-grid))<br>Big type on a strict grid. |
 
 Tara Iyer, her jobs and her projects are invented.
 
