@@ -6,7 +6,7 @@
 <title>Resume</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600&family=Rozha+One&display=swap">
 <style>
-/* Printed silk, simulated thread by thread. Your name hangs first; each project drops in as a new banner. */
+/* Printed silk on a line, simulated thread by thread. Scrolling pulls the line along. Grab the cloth and tug it. */
 :root{--wall:#f6b9c6;--ink:#4a0717}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--wall);color:var(--ink);font:400 19px/1.5 Hind,'Helvetica Neue',Arial,sans-serif;overflow-x:clip}
@@ -14,11 +14,12 @@ h1,h2,h3,p,ul{margin:0;font-weight:400}
 h1,h2,h3{font-family:'Rozha One','Bodoni 72',Didot,serif}
 #loom{position:relative}
 .stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
-#silk{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
+#silk{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+#silk:active{cursor:grabbing}
 nav{position:absolute;z-index:3;top:0;left:0;right:0;display:flex;gap:28px;padding:20px 4vw;font-weight:500}
 nav a:first-child{margin-right:auto}nav a{text-decoration:none;padding:4px 0}nav a:hover{text-decoration:underline;text-underline-offset:5px}
-.cap{position:absolute;left:4vw;bottom:6vh;width:min(31vw,460px);opacity:0;visibility:hidden;transition:opacity .45s,visibility .45s}
-.cap.on{opacity:1;visibility:visible}
+.cap{position:absolute;left:4vw;bottom:6vh;width:min(31vw,460px);opacity:0;visibility:hidden;will-change:transform}
+.cap:first-child{opacity:1;visibility:visible}
 .cap.first{right:4vw;width:auto;display:flex;justify-content:space-between;gap:40px;align-items:end;bottom:4vh}
 .first p{max-width:46ch;font-size:clamp(17px,1.35vw,21px);line-height:1.4}
 .cap h2{font-size:clamp(48px,5.6vw,100px);line-height:.92;letter-spacing:-.015em}
@@ -45,7 +46,6 @@ a{color:inherit;text-underline-offset:4px}
 .cap h2 a,.three b a{text-decoration-thickness:1px}.cap h2 a{text-decoration-thickness:.035em;text-underline-offset:.13em}
 :focus-visible{outline:2px solid;outline-offset:4px}
 @media(max-width:800px){.cap{width:auto;right:4vw;bottom:3.5vh}.cap.first{display:block}.cap.first p:last-child{display:none}.cap p{font-size:17px;line-height:1.4}.job,.three{grid-template-columns:minmax(0,1fr)}nav{gap:18px;font-size:17px}}
-@media(prefers-reduced-motion:reduce){.cap{transition:none}}
 </style>
 </head>
 <body>
@@ -60,9 +60,9 @@ const $ = (id) => document.getElementById(id);
 const link = (item) => (item.url ? `<a href="${href(item.url)}">${esc(item.name)}</a>` : esc(item.name));
 
 $('nav').innerHTML = `<a href="#loom">${esc(R.name)}</a>${R.work.length ? '<a href="#work">Work</a>' : ''}<a href="#contact">Contact</a>`;
-$('caps').innerHTML = `<div class="cap first on"><h1>${esc(R.name)}</h1><p>${esc(R.summary)}</p><p>${esc(R.role)}<br>${esc(R.location)}</p></div>
+$('caps').innerHTML = `<div class="cap first"><h1>${esc(R.name)}</h1><p>${esc(R.summary)}</p><p>${esc(R.role)}<br>${esc(R.location)}</p></div>
   ${R.projects.map((p) => `<article class="cap"><h2>${link(p)}</h2><p class="k">${esc(p.kind)}</p><p>${esc(p.text)}</p><p>${esc(p.stack.join(', '))}</p></article>`).join('')}`;
-$('loom').style.height = `${100 + R.projects.length * 130}vh`;
+$('loom').style.height = `${100 + R.projects.length * 115}vh`;
 $('main').innerHTML = `
 ${R.work.length ? `<section class="sheet" id="work"><div><h2 class="big">Work</h2><div class="jobs">${R.work.map((j) => `<article class="job"><div><h3>${esc(j.company)}</h3><p class="k">${esc(j.role)}, ${years(j)}</p></div><div><p>${esc(j.summary)}</p><ul>${j.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul></div></article>`).join('')}</div></div></section>` : ''}
 <section class="sheet pink"><div class="three">
@@ -72,7 +72,7 @@ ${R.work.length ? `<section class="sheet" id="work"><div><h2 class="big">Work</h
 <footer class="sheet blue" id="contact"><div><a class="mail" href="${mail}">${esc(R.email)}</a><div class="end">${R.links.map((l) => `<a href="${href(l.url)}">${esc(l.label)}</a>`).join('')}</div></div></footer>`;
 
 if (window.THREE) {
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const M = MOTION, still = M.still;
   // Cloth, print, wall and text colours. They repeat after four banners.
   const DYES = [
     { cloth: '#d3122e', print: '#ffd3dc', wall: '#f6b9c6', ink: '#4a0717' },
@@ -81,10 +81,10 @@ if (window.THREE) {
     { cloth: '#ffab00', print: '#50103f', wall: '#ffe0a0', ink: '#50103f' },
   ];
   const caps = [...document.querySelectorAll('.cap')], lin = (c) => new THREE.Color(c).convertSRGBToLinear();
-  const renderer = new THREE.WebGLRenderer({ canvas: $('silk'), antialias: true });
+  const renderer = new THREE.WebGLRenderer({ canvas: $('silk'), antialias: true, powerPreference: 'high-performance' });
   renderer.outputEncoding = THREE.sRGBEncoding; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.VSMShadowMap;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(22, 1, 1, 100);
-  const wall = new THREE.Mesh(new THREE.PlaneGeometry(90, 60), new THREE.MeshStandardMaterial({ roughness: 1, emissive: 0xffffff })); wall.position.z = -1.15; wall.receiveShadow = true;
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(90, 60), new THREE.MeshStandardMaterial({ roughness: 1, emissive: 0xffffff })); wall.position.z = -1.3; wall.receiveShadow = true;
   const key = new THREE.DirectionalLight(0xfff4e6, 1.12); key.position.set(-13, 9, 11); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 9; key.shadow.bias = -0.0006;
   Object.assign(key.shadow.camera, { left: -12, right: 12, top: 10, bottom: -10, near: 1, far: 50 });
   const rim = new THREE.DirectionalLight(0xffffff, 0.42); rim.position.set(14, 3, 4);
@@ -98,10 +98,9 @@ if (window.THREE) {
   { const g = weave.getContext('2d'), d = g.createImageData(64, 64); for (let i = 0; i < 4096; i++) { const x = i % 64, y = i >> 6, s = (x + y * 3) % 8 < 1 ? 80 : 150 + ((x * 7 + y * 13) % 5) * 12; d.data.set([s, s, s, 255], i * 4); } g.putImageData(d, 0, 0); }
   const bump = new THREE.CanvasTexture(weave); bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
 
-  const NX = 64, NY = 44, N = (NX + 1) * (NY + 1);
-  let W, H, CW, CH, geo, cloth, pos, prev, links = [], view = 0, shown = 0, target = 0, phase = 'hang', clock = 0, drop = 0, cx = 0, wx = 0;
-  const pointer = { x: 99, y: 99, px: 99, py: 99, dx: 0, dy: 0 };
-  const material = new THREE.MeshPhysicalMaterial({ side: THREE.DoubleSide, roughness: 0.42, clearcoat: 0.3, clearcoatRoughness: 0.38, bumpMap: bump, bumpScale: 0.004 });
+  const NX = 46, NY = 32, ROW = NX + 1, N = ROW * (NY + 1), count = R.projects.length + 1, track = M.follow($('loom'), count);
+  let W, H, CW, CH, vw, vh, phone, share = 1, links, banners = [], clock = 0, hold = null; const pointer = { x: 99, y: 99, dx: 0, dy: 0, down: false };
+  const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 200, 8).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#fff4e6', roughness: 0.8 })); rope.castShadow = true; scene.add(rope);
 
   const print = (n) => {
     const c = document.createElement('canvas'), g = c.getContext('2d'), dye = DYES[n % 4]; c.width = 2048; c.height = Math.round((2048 * CH) / CW);
@@ -121,69 +120,49 @@ if (window.THREE) {
     const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t;
   };
 
-  const X = (i) => (i / NX - 0.5) * CW * 0.915, Zrod = (i) => Math.sin((i / NX) * Math.PI * 11 + Math.sin(i * 0.21)) * 0.24;
-  const reset = (n, y) => {
-    if (material.map) material.map.dispose(); material.map = print(n); material.needsUpdate = true; bump.repeat.set(CW * 22, CH * 22); shown = n; drop = y;
-    for (let j = 0, k = 0; j <= NY; j++) for (let i = 0; i <= NX; i++, k += 3) { pos[k] = prev[k] = X(i); pos[k + 1] = prev[k + 1] = CH / 2 - (j / NY) * CH + y; pos[k + 2] = prev[k + 2] = Zrod(i) * (1 + j / NY) + Math.sin(i * 0.19 + j * 0.12) * 0.13; }
+  const X = (i) => (i / NX - 0.5) * CW * 0.92, fold = (i) => Math.sin((i / NX) * Math.PI * 11 + Math.sin(i * 0.29)) * 0.2, home = (n) => (n && !phone ? vw * 0.17 : 0), spread = () => Math.max(vw * 1.02, CW * 1.3);
+  // Cloth is only made for the banner in front of you and its neighbours.
+  const hang = (n) => {
+    if (banners[n]) return banners[n]; const geo = new THREE.PlaneGeometry(CW, CH, NX, NY), pos = geo.attributes.position.array, prev = new Float32Array(N * 3), map = print(n), x0 = home(n) + (n - track.at) * spread();
+    const mat = new THREE.MeshPhysicalMaterial({ map, side: THREE.DoubleSide, roughness: 0.42, clearcoat: 0.3, clearcoatRoughness: 0.38, bumpMap: bump, bumpScale: 0.004 }), mesh = new THREE.Mesh(geo, mat); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.position.y = lineY();
+    for (let j = 0, k = 0; j <= NY; j++) for (let i = 0; i <= NX; i++, k += 3) { pos[k] = prev[k] = X(i) + x0; pos[k + 1] = prev[k + 1] = -(j / NY) * CH; pos[k + 2] = prev[k + 2] = fold(i) * (0.6 + j / NY) + Math.sin(i * 0.26 + j * 0.16) * 0.1; }
+    scene.add(mesh); const b = (banners[n] = { mesh, geo, pos, prev, x: x0, n }); for (let i = 0; i < 50; i++) step(b, 1 / 60, 0); return b;
   };
+  const lineY = () => (phone ? vh * 0.4 : vh * 0.41);
   const layout = () => {
-    W = $('silk').clientWidth; H = $('silk').clientHeight; const as = W / H, phone = W < 800;
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(W, H, false); camera.aspect = as; camera.position.z = 26; camera.updateProjectionMatrix();
-    const vh = 2 * Math.tan((11 * Math.PI) / 180) * 26, vw = vh * as; view = { vw, vh, phone };
-    CW = phone ? vw * 0.86 : vw * 0.6; CH = phone ? vh * 0.52 : vh * 0.74; if (!phone) CW = Math.min(CW, CH * 1.55);
-    geo && geo.dispose(); geo = new THREE.PlaneGeometry(CW, CH, NX, NY); pos = geo.attributes.position.array; prev = new Float32Array(pos.length);
-    links = []; const at = (i, j) => (j * (NX + 1) + i) * 3, rx = CW / NX, ry = CH / NY;
-    for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) { if (i < NX) links.push(at(i, j), at(i + 1, j), rx); if (j < NY) links.push(at(i, j), at(i, j + 1), ry); if (i < NX && j < NY) links.push(at(i, j), at(i + 1, j + 1), Math.hypot(rx, ry)); if (i < NX - 1) links.push(at(i, j), at(i + 2, j), rx * 2); }
-    links = new Float32Array(links); if (cloth) scene.remove(cloth); cloth = new THREE.Mesh(geo, material); cloth.castShadow = true; cloth.receiveShadow = true; scene.add(cloth);
-    reset(shown, 0); for (let i = 0; i < 90; i++) step(1 / 60);
+    W = $('silk').clientWidth; H = $('silk').clientHeight; phone = W < 800; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75) * share); renderer.setSize(W, H, false); camera.aspect = W / H; camera.position.z = 26; camera.updateProjectionMatrix();
+    const h = 2 * Math.tan((11 * Math.PI) / 180) * 26, w = h * camera.aspect; if (w === vw && h === vh) return; vh = h; vw = w; CH = phone ? vh * 0.5 : vh * 0.72; CW = phone ? vw * 0.86 : Math.min(vw * 0.58, CH * 1.5); bump.repeat.set(CW * 22, CH * 22); rope.position.set(0, lineY(), 0);
+    const l = [], at = (i, j) => (j * ROW + i) * 3, rx = CW / NX, ry = CH / NY; for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) { if (i < NX) l.push(at(i, j), at(i + 1, j), rx); if (j < NY) l.push(at(i, j), at(i, j + 1), ry); if (i < NX && j < NY) l.push(at(i, j), at(i + 1, j + 1), Math.hypot(rx, ry)); if (i < NX - 1) l.push(at(i, j), at(i + 2, j), rx * 2); } links = new Float32Array(l);
+    banners.forEach((b) => { scene.remove(b.mesh); b.geo.dispose(); b.mesh.material.map.dispose(); b.mesh.material.dispose(); }); banners = [];
   };
-  const step = (dt) => {
-    clock += dt; const damp = 0.985, g = -9.5 * dt * dt, hung = phase !== 'fall', gust = still ? 0.4 : 1;
+  // One step of the cloth: air and gravity, then the threads pull everything back to length.
+  const step = (b, dt, drift) => {
+    const { pos, prev } = b, damp = 0.985, g = -9.5 * dt * dt, blow = drift * -0.55, d2 = dt * dt, hem = ROW * (NY - 1) * 3; // the last rows carry a weight
     for (let k = 0; k < N * 3; k += 3) {
-      const x = pos[k], y = pos[k + 1], z = pos[k + 2], wind = (Math.sin(x * 0.8 + clock * 1.35) * Math.cos(y * 0.55 - clock * 0.8) + 0.35 * Math.sin(clock * 0.5)) * 1.5 * gust;
-      const ddx = x - pointer.x, ddy = y - pointer.y, r = ddx * ddx + ddy * ddy, push = r < 3.4 ? Math.exp(-r * 1.5) : 0;
-      pos[k] = x + (x - prev[k]) * damp + push * pointer.dx * 0.05; pos[k + 1] = y + (y - prev[k + 1]) * damp + g + push * pointer.dy * 0.05;
-      pos[k + 2] = z + (z - prev[k + 2]) * damp + wind * dt * dt - push * (0.012 + 0.09 * Math.min(1, Math.hypot(pointer.dx, pointer.dy) * 4));
-      prev[k] = x; prev[k + 1] = y; prev[k + 2] = z; if (pos[k + 2] < -1.05) pos[k + 2] = -1.05;
+      const x = pos[k], y = pos[k + 1], z = pos[k + 2], wind = (Math.sin(x * 0.8 + clock * 1.35) * Math.cos(y * 0.55 - clock * 0.8) + 0.35 * Math.sin(clock * 0.5)) * 1.5 + blow * Math.sin(x * 1.1 - clock * 3) * 0.8, dx = x - pointer.x, dy = y - pointer.y, r = dx * dx + dy * dy, push = r < 3.4 && !hold ? Math.exp(-r * 1.5) : 0;
+      pos[k] = x + (x - prev[k]) * damp + push * pointer.dx * 0.05 + blow * d2 * 5; pos[k + 1] = y + (y - prev[k + 1]) * damp + g * (k > hem ? 5 : 1) + push * pointer.dy * 0.05; pos[k + 2] = z + (z - prev[k + 2]) * damp + wind * d2 - push * (0.01 + 0.08 * Math.min(1, Math.hypot(pointer.dx, pointer.dy) * 4)); prev[k] = x; prev[k + 1] = y; prev[k + 2] = z; if (pos[k + 2] < -1.15) pos[k + 2] = -1.15;
     }
-    pointer.dx *= 0.8; pointer.dy *= 0.8;
-    for (let it = 0; it < 7; it++) {
-      for (let l = 0; l < links.length; l += 3) {
-        const a = links[l], b = links[l + 1], rest = links[l + 2], x = pos[b] - pos[a], y = pos[b + 1] - pos[a + 1], z = pos[b + 2] - pos[a + 2], len = Math.sqrt(x * x + y * y + z * z) || 1, f = ((len - rest) / len) * 0.5;
-        pos[a] += x * f; pos[a + 1] += y * f; pos[a + 2] += z * f; pos[b] -= x * f; pos[b + 1] -= y * f; pos[b + 2] -= z * f;
-      }
-      // A light batten in the hem keeps the banner square while the middle stays loose.
-      if (hung) for (let j = 1; j <= NY; j++) { const f = j === NY ? 0.14 : 0.012; for (let i = 0; i <= NX; i++) { const k = (j * (NX + 1) + i) * 3; pos[k] += (X(i) * 1.03 - pos[k]) * f; } }
-      if (hung) for (let i = 0; i <= NX; i++) { const k = i * 3; pos[k] = X(i); pos[k + 1] = CH / 2 + drop; pos[k + 2] = Zrod(i); }
+    const mine = hold && hold.b === b;
+    for (let it = 0; it < 6; it++) {
+      for (let l = 0; l < links.length; l += 3) { const a = links[l], c = links[l + 1], rest = links[l + 2], x = pos[c] - pos[a], y = pos[c + 1] - pos[a + 1], z = pos[c + 2] - pos[a + 2], len = Math.sqrt(x * x + y * y + z * z) || 1, f = ((len - rest) / len) * 0.5; pos[a] += x * f; pos[a + 1] += y * f; pos[a + 2] += z * f; pos[c] -= x * f; pos[c + 1] -= y * f; pos[c + 2] -= z * f; }
+      for (let j = 1; j <= NY; j++) { const f = j === NY ? 0.12 : 0.01; for (let i = 0; i <= NX; i++) { const k = (j * ROW + i) * 3; pos[k] += (b.x + X(i) * 1.03 - pos[k]) * f * (mine ? 0.25 : 1); } }
+      for (let i = 0; i <= NX; i++) { const k = i * 3; pos[k] = b.x + X(i); pos[k + 1] = 0; pos[k + 2] = fold(i); }
+      if (mine) for (const [k, w] of hold.patch) { pos[k] += (pointer.x + hold.ox[k] - pos[k]) * w; pos[k + 1] += (pointer.y + hold.oy[k] - pos[k + 1]) * w; pos[k + 2] += (1.5 * w - pos[k + 2]) * w * 0.5; }
     }
   };
-  const frame = (dt) => {
-    const loom = $('loom').getBoundingClientRect(), past = -loom.top / innerHeight; target = Math.max(0, Math.min(R.projects.length, Math.floor(past / 1.3 + 0.55)));
-    if (target !== shown && phase !== 'fall') { phase = 'fall'; view.t = 0; caps.forEach((c, i) => c.classList.toggle('on', i === target)); }
-    if (phase === 'fall') { view.t += dt; if (still || view.t > 0.62) { reset(target, still ? 0 : view.vh * 0.95); phase = still ? 'hang' : 'arrive'; caps.forEach((c, i) => c.classList.toggle('on', i === target)); } }
-    if (phase === 'arrive') { const by = -drop * (1 - Math.exp(-dt * 5)); drop += by; for (let k = 1; k < N * 3; k += 3) { pos[k] += by; prev[k] += by; } if (drop < 0.01) { drop = 0; phase = 'hang'; } }
-    const goal = view.phone ? 0 : target ? view.vw * 0.165 : 0; cx += (goal - cx) * (still ? 1 : 1 - Math.exp(-dt * 5)); cloth.position.set(cx, view.vh * (view.phone ? 0.13 : 0.045), 0);
-    const n = still ? 1 : 2; for (let i = 0; i < n; i++) step(1 / 100);
-    geo.attributes.position.needsUpdate = true; geo.computeVertexNormals();
-    const dye = DYES[(phase === 'fall' ? target : shown) % 4], k = still ? 1 : 1 - Math.exp(-dt * 4);
-    wx = k; tint(lin(dye.wall), k);
-    const root = document.documentElement.style; root.setProperty('--wall', dye.wall); root.setProperty('--ink', dye.ink);
-    renderer.render(scene, camera);
+  const from = new THREE.Color(), to = new THREE.Color(); let ink = -1;
+  const frame = (dt, time) => {
+    clock = time; const at = track.update(dt), i = Math.min(count - 1, Math.floor(at)), t = at - i, now = Math.round(at), drift = M.clamp(track.speed * spread() * 0.5, -14, 14); M.words(caps, at, { x: W * 0.55 });
+    from.copy(lin(DYES[i % 4].wall)); to.copy(lin(DYES[(i + 1) % 4].wall)); tint(from.lerp(to, M.smooth(0.2, 0.8, t)), 1); if (now !== ink) { ink = now; const root = document.documentElement.style; root.setProperty('--wall', DYES[now % 4].wall); root.setProperty('--ink', DYES[now % 4].ink); }
+    for (let n = 0; n < count; n++) { const near = Math.abs(n - at) < 1.02; if (!near) { if (banners[n]) banners[n].mesh.visible = false; continue; } const b = hang(n), x = home(n) + (n - at) * spread(); b.mesh.visible = true; if (Math.abs(x - b.x) > vw) for (let k = 0; k < N * 3; k += 3) { b.pos[k] += x - b.x; b.prev[k] += x - b.x; } b.x = x; if (M.still) { if (!b.done) { b.done = 1; } for (let q = 0; q < 6; q++) step(b, 1 / 100, 0); } else { const h = Math.min(dt, 0.034) / 2; step(b, h, drift); step(b, h, drift); } b.geo.attributes.position.needsUpdate = true; b.geo.computeVertexNormals(); }
+    pointer.dx *= 0.8; pointer.dy *= 0.8; renderer.render(scene, camera);
   };
-  let on = false, last = 0;
-  const loop = (t) => { if (!on) return; frame(Math.min(0.05, (t - last) / 1000 || 0.016)); last = t; requestAnimationFrame(loop); };
-  $('loom').addEventListener('pointermove', (e) => {
-    const x = (e.clientX / W - 0.5) * view.vw - cx, y = (0.5 - e.clientY / H) * view.vh - cloth.position.y;
-    if (pointer.x < 90) { pointer.dx = Math.max(-1.2, Math.min(1.2, x - pointer.x)); pointer.dy = Math.max(-1.2, Math.min(1.2, y - pointer.y)); } pointer.x = x; pointer.y = y;
-  });
-  $('loom').addEventListener('pointerleave', () => (pointer.x = pointer.y = 99));
-  document.fonts.load("100px 'Rozha One'", R.name).catch(() => {}).then(() => {
-    document.querySelector('h1').classList.add('sr'); // now drawn on the canvas
-    tint(lin(DYES[0].wall), 1); layout(); let w = W, h = H;
-    new ResizeObserver(() => { const a = $('silk').clientWidth, b = $('silk').clientHeight; if (a !== w || Math.abs(b - h) > 90) { w = a; h = b; layout(); if (still) frame(1); } }).observe($('silk'));
-    if (still) { frame(1); addEventListener('scroll', () => { frame(1); frame(1); }, { passive: true }); return; }
-    new IntersectionObserver(([e]) => { const was = on; on = e.isIntersecting; if (on && !was) requestAnimationFrame(loop); }).observe($('loom'));
-  });
+  const put = (e) => { const x = (e.clientX / W - 0.5) * vw, y = (0.5 - e.clientY / H) * vh - lineY(); if (pointer.x < 90) { pointer.dx = M.clamp(x - pointer.x, -1.2, 1.2); pointer.dy = M.clamp(y - pointer.y, -1.2, 1.2); } pointer.x = x; pointer.y = y; }, view = $('silk');
+  view.addEventListener('pointermove', put); view.addEventListener('pointerleave', () => { if (!hold) pointer.x = pointer.y = 99; });
+  // Pinch a handful of cloth where you press. It follows your hand until you let go.
+  view.addEventListener('pointerdown', (e) => { pointer.x = 99; put(e); const b = banners[Math.round(track.at)]; if (!b) return; const patch = [], ox = {}, oy = {}; for (let k = ROW * 3; k < N * 3; k += 3) { const dx = b.pos[k] - pointer.x, dy = b.pos[k + 1] - pointer.y, r = dx * dx + dy * dy; if (r < 0.45) { patch.push([k, 0.9 * Math.exp(-r * 5)]); ox[k] = dx * 0.55; oy[k] = dy * 0.55; } } if (patch.length) { hold = { b, patch, ox, oy }; if (e.pointerType === 'mouse') view.setPointerCapture(e.pointerId); } });
+  for (const n of ['pointerup', 'pointercancel']) view.addEventListener(n, (e) => { if (hold) { const { pos, prev } = hold.b; for (let k = 0; k < N * 3; k++) prev[k] = pos[k] - (pos[k] - prev[k]) * 0.2; } hold = null; if (e.pointerType !== 'mouse') pointer.x = pointer.y = 99; });
+  document.fonts.load("100px 'Rozha One'", R.name).catch(() => {}).then(() => { tint(lin(DYES[0].wall), 1); document.querySelector('h1').classList.add('sr'); layout(); new ResizeObserver(() => { if ($('silk').clientWidth !== W || Math.abs($('silk').clientHeight - H) > 90) layout(); }).observe($('silk')); M.run($('loom'), frame, (q) => { share = q; layout(); }); });
 }
 </script>
 </body>

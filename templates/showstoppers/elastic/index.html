@@ -6,14 +6,15 @@
 <title>Resume</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600&display=swap">
 <style>
-/* The whole resume is always on screen. Scrolling decides which line gets the room. Black, white and one typeface. */
+/* The whole resume is always on screen. Scrolling slides a black bar down the page and whatever it covers
+   gets the room. Any line can be grabbed and stretched. Black, white and one typeface. */
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:#fff;color:#000;font:500 18px/1.42 Archivo,Helvetica,Arial,sans-serif;overflow-x:clip}
 h1,h2,p,ul{margin:0;font-weight:inherit;font-size:inherit}
-.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;cursor:ns-resize}
+.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;cursor:grab}
 #wall{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
-.note{position:absolute;left:0;right:0;top:0;padding:0 1.4vw;color:#fff;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:0 20px;opacity:0;visibility:hidden;will-change:transform}
-.note.on{opacity:1;visibility:visible;transition:opacity .25s .12s}
+.note{position:absolute;left:0;right:0;top:0;padding:0 1.4vw;color:#fff;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:0 20px;visibility:hidden;will-change:transform,clip-path;pointer-events:none}
+.note a{pointer-events:auto}
 .note h1,.note h2{grid-column:span 3;font-weight:600}
 .note .a{grid-column:span 4;max-width:42ch}
 .note .b{grid-column:span 5;max-width:58ch}
@@ -44,12 +45,10 @@ const rows = [
 ].filter(Boolean);
 $('notes').innerHTML = rows.map((r) => `<section class="note">${r.html}</section>`).join('');
 const notes = [...document.querySelectorAll('.note')], stage = $('stage'), canvas = $('wall'), g = canvas.getContext('2d');
-$('main').style.height = `${100 + (rows.length - 1) * 62}vh`;
-
-const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let W = 0, H = 0, dpr = 1, glyphs = {}, speed = 0, lastY = scrollY, at = 0, active = -1;
-const mouse = { x: -1e4, y: -1e4, sx: -1e4, sy: -1e4, on: 0 };
-const spring = rows.map(() => ({ h: 0, v: 0, ink: 0 }));
+$('main').style.height = `${100 + (rows.length - 1) * 58}vh`;
+const M = MOTION, track = M.follow($('main'), rows.length), N = rows.length;
+let W = 0, H = 0, dpr = 1, share = 1, glyphs = {}, feet = [], held = -1, clock = 0, intro = M.still ? 1 : 0;
+const mouse = { x: -1e4, y: -1e4, sx: 0, sy: 0, on: 0, k: 0, from: 0 }, body = rows.map(() => ({ h: 0, v: 0, pull: 0, pv: 0 })), edge = new Float32Array(N + 1);
 
 // Exact edges of every capital, so letters touch the top and bottom of their row.
 const measure = () => {
@@ -58,47 +57,36 @@ const measure = () => {
   const cap = glyphs[Object.keys(glyphs).find((c) => /[HIEMT]/.test(c))] || { up: 346, h: 346 };
   for (const ch in glyphs) { const e = glyphs[ch]; if (ch === ' ') { e.w = 70; e.gap = true; } if (e.h < cap.h * 0.8 || e.h > cap.h * 1.12) { e.up = cap.up; e.h = cap.h; } }
 };
-const size = () => { dpr = Math.min(devicePixelRatio || 1, 2); W = stage.clientWidth; H = stage.clientHeight; canvas.width = W * dpr; canvas.height = H * dpr; measure(); };
-
-const frame = (dt) => {
-  const room = document.documentElement.scrollHeight - innerHeight, goal = room > 0 ? (scrollY / room) * (rows.length - 1) : 0;
-  at += (goal - at) * (still ? 1 : 1 - Math.exp(-dt * 9)); speed += ((scrollY - lastY) / Math.max(dt, 0.008) / 1000 - speed) * 0.14; lastY = scrollY;
-  const k = still ? 1 : 1 - Math.exp(-dt * 10); if (mouse.sx < -5000) { mouse.sx = mouse.x; mouse.sy = mouse.y; } mouse.sx += (mouse.x - mouse.sx) * k; mouse.sy += (mouse.y - mouse.sy) * k;
-  const focus = Math.round(goal), phone = W < 800, noteH = (notes[focus].scrollHeight || 90) + (phone ? 26 : 34);
-  if (focus !== active) { notes.forEach((n, i) => n.classList.toggle('on', i === focus)); active = focus; }
-
-  // Share out the height: the row in focus gets most of it, near rows get a little more than far ones.
-  let y = 0; const hover = [];
-  for (let i = 0; i < rows.length; i++) { hover[i] = mouse.on && mouse.sy > y && mouse.sy < y + spring[i].h ? 1 : 0; y += spring[i].h; }
-  const want = rows.map((r, i) => r.size * (0.42 + 0.9 * Math.exp(-Math.abs(i - at) * 1.1)) + hover[i] * 0.9);
-  const open = Math.min(H * 0.74, Math.max(H * 0.5, noteH + H * 0.3)), rest = H - open, sum = want.reduce((s, v, i) => s + (i === focus ? 0 : v), 0) || 1;
-  rows.forEach((r, i) => { const s = spring[i], t = i === focus ? open : (want[i] / sum) * rest; if (still) s.h = t; else { s.v += (t - s.h) * 150 * dt; s.v *= Math.exp(-dt * 15); s.h = Math.max(0, s.h + s.v * dt); } s.ink += ((i === focus ? 1 : 0) - s.ink) * (still ? 1 : 1 - Math.exp(-dt * 14)); });
-  const total = spring.reduce((s, r) => s + r.h, 0) || 1, fit = still || total > H * 0.5 ? H / total : 1;
-
-  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); y = 0;
-  const lean = Math.max(-0.35, Math.min(0.35, speed * 0.05));
-  rows.forEach((r, i) => {
-    const s = spring[i], h = s.h * fit, ink = s.ink, back = Math.round(255 * (1 - ink)), pad = Math.min(phone ? 8 : 14, h * 0.07 + 1.2), foot = ink * noteH;
-    g.fillStyle = `rgb(${back},${back},${back})`; g.fillRect(0, y - 0.5, W, h + 1);
-    if (ink < 0.5 && i) { g.fillStyle = '#000'; g.fillRect(0, y - 0.6, W, 1.2); }
-    const th = h - pad * 2 - foot; 
-    if (th > 0.8) {
-      const word = [...r.word.toUpperCase()], gap = phone ? 2.5 : 4.5, near = mouse.on ? Math.exp(-(((mouse.sy - (y + h / 2)) / (h * 0.75 + 40)) ** 2)) : 0;
-      // Widths flow towards the cursor, like dough under a thumb. Without a cursor a slow swell passes through.
-      let x = 0; const base = word.reduce((t, c) => t + glyphs[c].w, 0); const weights = word.map((c) => { const mid = ((x + glyphs[c].w / 2) / base) * W; x += glyphs[c].w; const pull = Math.exp(-(((mouse.sx - mid) / (W * 0.13)) ** 2)) * near * 2.3, swell = still ? 0 : (0.16 + 0.24 * ink) * Math.sin(mid * 0.005 - clock * 0.9 + i * 1.7); return glyphs[c].w * (1 + pull + swell); });
-      const side = phone ? 10 : W * 0.014, avail = W - side * 2 - gap * (word.length - 1), all = weights.reduce((a, b) => a + b, 0); x = side; g.fillStyle = `rgb(${255 - back},${255 - back},${255 - back})`;
-      word.forEach((c, n) => { const m = glyphs[c], w = (weights[n] / all) * avail; if (!m.gap) { const bend = lean * (n / word.length - 0.5) * th * 0.5; const sy = Math.max(0.0001, (th - Math.abs(bend) * 0.5) / m.h), sx = w / m.w; g.setTransform(dpr * sx, 0, 0, dpr * sy, dpr * (x - m.l * sx), dpr * (y + pad + m.up * sy + Math.max(0, bend) * 0.5)); g.fillText(c, 0, 0); } x += w + gap; });
-      g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-    if (i === focus) notes[i].style.transform = `translateY(${y + h - noteH + (phone ? 8 : 6)}px)`;
-    y += h;
-  });
+const size = () => { dpr = Math.min(devicePixelRatio || 1, 2) * share; W = stage.clientWidth; H = stage.clientHeight; canvas.width = W * dpr; canvas.height = H * dpr; measure(); feet = notes.map((n) => n.offsetHeight + (W < 800 ? 24 : 32)); };
+const lines = (ink, foot, from, to) => {
+  g.fillStyle = ink; const phone = W < 800, gap = phone ? 2.5 : 4.5, side = phone ? 10 : W * 0.014;
+  for (let i = 0; i < N; i++) {
+    const y = edge[i], h = edge[i + 1] - y; if (y > to || y + h < from) continue; const pad = Math.min(phone ? 8 : 14, h * 0.07 + 1.2), th = h - pad * 2 - foot[i]; if (th < 0.8) continue;
+    const word = rows[i].word.toUpperCase(), n = word.length, near = mouse.k * Math.exp(-(((mouse.sy - (y + h / 2)) / (h * 0.75 + 40)) ** 2)); let x = 0, all = 0, base = 0; for (let c = 0; c < n; c++) base += glyphs[word[c]].w;
+    // Widths flow towards the cursor, like dough under a thumb. Otherwise a slow swell passes through.
+    const wide = []; for (let c = 0; c < n; c++) { const m = glyphs[word[c]], mid = ((x + m.w / 2) / base) * W; x += m.w; const w = m.w * (1 + 2.3 * near * Math.exp(-(((mouse.sx - mid) / (W * 0.13)) ** 2)) + (M.still ? 0 : 0.17 * Math.sin(mid * 0.005 - clock * 0.9 + i * 1.7))); wide.push(w); all += w; }
+    const avail = W - side * 2 - gap * (n - 1); x = side; for (let c = 0; c < n; c++) { const m = glyphs[word[c]], w = (wide[c] / all) * avail; if (!m.gap) { const sx = w / m.w, sy = th / m.h; g.setTransform(dpr * sx, 0, 0, dpr * sy, dpr * (x - m.l * sx), dpr * (y + pad + m.up * sy)); g.fillText(word[c], 0, 0); } x += w + gap; }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); if (i) g.fillRect(0, y - 0.6, W, 1.2);
+  }
 };
-let last = 0, clock = 0; const loop = (t) => { const dt = Math.min(0.033, (t - last) / 1000 || 0.016); last = t; clock += dt; frame(dt); if (!still) requestAnimationFrame(loop); };
-addEventListener('pointermove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.on = e.pointerType === 'mouse' || e.buttons ? 1 : 0; });
-document.documentElement.addEventListener('pointerleave', () => (mouse.on = 0));
-canvas.addEventListener('click', (e) => { let y = 0; const i = spring.findIndex((s) => (y += s.h) > e.clientY); const room = document.documentElement.scrollHeight - innerHeight; if (i >= 0) scrollTo({ top: (room * i) / (rows.length - 1), behavior: still ? 'auto' : 'smooth' }); });
-document.fonts.load('400px Anton', 'ABC').catch(() => {}).then(() => { size(); addEventListener('resize', () => { size(); if (still) frame(1); }); if (still) addEventListener('scroll', () => frame(1), { passive: true }); requestAnimationFrame(loop); });
+const frame = (dt) => {
+  clock += dt; intro = Math.min(1, intro + dt / 1.1); const at = track.update(dt), k = M.still ? 1 : 1 - Math.exp(-dt * 11); mouse.sx += (mouse.x - mouse.sx) * k; mouse.sy += (mouse.y - mouse.sy) * k; mouse.k += (mouse.on - mouse.k) * k;
+  // Room is shared by distance from the bar, so every height changes smoothly with the scrollbar.
+  const near = rows.map((r, i) => { const d = Math.max(0, 1 - Math.abs(i - at)); return d * d * (3 - 2 * d); }), foot = near.map((n, i) => n * feet[i]); let grand = 0; const tall = near.reduce((s, n, i) => s + n * Math.min(H * 0.78, Math.max(H * 0.5, feet[i] + H * 0.28)), 0), rest = rows.map((r, i) => { const v = (1 - near[i]) * r.size * (0.42 + 0.9 * Math.exp(-Math.abs(i - at) * 1.1)); grand += v; return v; });
+  let total = 0; body.forEach((b, i) => { const want = near[i] * Math.min(H * 0.78, Math.max(H * 0.5, feet[i] + H * 0.28)) + (rest[i] / (grand || 1)) * Math.max(0, H - tall); if (held === i) b.pull += (M.clamp((mouse.y - mouse.from) * 1.15, -H * 0.3, H * 0.5) - b.pull) * k * 1.4; else { b.pv += (-b.pull * 210 - b.pv * 9) * dt; b.pull += b.pv * dt; } const late = M.smooth(0, 1, intro * 1.7 - (i / N) * 0.7); if (M.still) b.h = want; else { b.v += ((want * late - b.h) * 320 - b.v * 30) * dt; b.h += b.v * dt; } total += Math.max(0.5, b.h + b.pull); });
+  let y = 0; const fit = H / total; body.forEach((b, i) => { edge[i] = y; y += Math.max(0.5, b.h + b.pull) * (intro < 1 ? Math.min(1, fit) : fit); }); edge[N] = y;
+  const i = Math.min(N - 1, Math.max(0, Math.floor(at))), j = Math.min(N - 1, i + 1), s = M.smooth(0, 1, at - i), a = edge[i] + (edge[j] - edge[i]) * s, b = edge[i + 1] + (edge[j + 1] - edge[i + 1]) * s;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); lines('#000', foot, 0, H);
+  // The bar is a window onto the same wall printed the other way round.
+  g.save(); g.beginPath(); g.rect(0, a, W, b - a); g.clip(); g.fillStyle = '#000'; g.fillRect(0, a, W, b - a); lines('#fff', foot, a, b); g.restore();
+  notes.forEach((n, r) => { const on = near[r] > 0.03; if (on || n._on !== false) { n.style.visibility = on ? 'visible' : 'hidden'; const ny = edge[r + 1] - feet[r] + (W < 800 ? 8 : 6); n.style.transform = `translate3d(0,${ny}px,0)`; n.style.clipPath = `inset(${Math.max(0, a - ny, (1 - near[r]) * feet[r])}px 0 ${Math.max(0, ny + n.offsetHeight - Math.min(b, edge[r + 1]))}px 0)`; } n._on = on; });
+};
+const row = (y) => { for (let i = 0; i < N; i++) if (y < edge[i + 1]) return i; return N - 1; }; let moved = 0;
+stage.addEventListener('pointermove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; if (!mouse.k) { mouse.sx = mouse.x; mouse.sy = mouse.y; } mouse.on = 1; if (held >= 0) moved = Math.max(moved, Math.abs(e.clientY - mouse.from)); });
+stage.addEventListener('pointerdown', (e) => { moved = 0; mouse.from = mouse.y = e.clientY; mouse.x = e.clientX; mouse.on = 1; if (e.pointerType === 'mouse' && !e.target.closest('a')) { held = row(e.clientY); stage.style.cursor = 'grabbing'; } });
+const drop = () => { if (held >= 0) body[held].pv = 0; held = -1; stage.style.cursor = ''; }; addEventListener('pointerup', (e) => { drop(); if (e.pointerType !== 'mouse') mouse.on = 0; }); addEventListener('pointercancel', () => { drop(); mouse.on = 0; }); document.documentElement.addEventListener('pointerleave', () => (mouse.on = 0));
+stage.addEventListener('click', (e) => { if (moved < 6 && !e.target.closest('a')) track.go(row(e.clientY)); });
+document.fonts.load('400px Anton', 'ABC').catch(() => {}).then(() => { size(); addEventListener('resize', size); document.fonts.ready.then(size); M.run($('main'), frame, (q) => { share = q; size(); }); });
 </script>
 </body>
 </html>

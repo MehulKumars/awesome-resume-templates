@@ -7,7 +7,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600&display=swap">
 <style>
 /* An architect's model of a career. Each job is a storey and its height is the time spent there.
-   Projects are the smaller buildings around it. Scrolling moves the camera and the sun. */
+   Projects are the smaller buildings around it. Scrolling moves the camera and the sun. Drag to look around,
+   or click a building to go to it. */
 :root{--sky:#c6d0d1;--high:#aab3b4;--ink:#16181d}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--sky);color:var(--ink);font:400 18px/1.5 'Familjen Grotesk',Helvetica,Arial,sans-serif;overflow-x:clip}
@@ -74,7 +75,7 @@ ${R.projects.map((p, i) => `<section id="project-${i}" data-at="project" data-i=
 
 /* ---------- model ---------- */
 if (window.THREE) {
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const M = MOTION, still = M.still;
   const renderer = new THREE.WebGLRenderer({ canvas: $('model'), antialias: true, alpha: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -192,22 +193,22 @@ if (window.THREE) {
     } }
   while (people.length < 34) { const x = (rnd() - 0.5) * 22, z = (rnd() - 0.2) * 14; if (!free(x, z)) continue; people.push([x, 0, z, 1]); heads.push([x, 0.31, z, 1]); }
   place(new THREE.CylinderGeometry(0.022, 0.035, 0.85, 6).translate(0, 0.425, 0), trees, (s) => [s, s, s]);
-  place(new THREE.IcosahedronGeometry(1, 1), crowns, (s) => [s, s * 0.8, s]);
+  place(new THREE.SphereGeometry(1, 7, 5), crowns, (s) => [s, s * 0.8, s]);
   { const m = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.008, 0.014, 1, 4).translate(0, 0.5, 0), plaster(), twigs.length), t = new THREE.Object3D(), up = new THREE.Vector3(0, 1, 0), way = new THREE.Vector3();
     twigs.forEach(([a, b, c, d, e, f], i) => { way.set(d - a, e - b, f - c); t.scale.set(1, way.length(), 1); t.position.set(a, b, c); t.quaternion.setFromUnitVectors(up, way.normalize()); t.updateMatrix(); m.setMatrixAt(i, t.matrix); }); m.castShadow = true; scene.add(m); }
   place(new THREE.CylinderGeometry(0.035, 0.055, 0.27, 8).translate(0, 0.135, 0), people, () => [1, 1, 1]);
-  place(new THREE.SphereGeometry(0.043, 10, 8), heads, () => [1, 1, 1]);
+  place(new THREE.SphereGeometry(0.043, 6, 4), heads, () => [1, 1, 1]);
 
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(300, 300).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ roughness: 1 }));
   ground.receiveShadow = true; scene.add(ground);
 
   const sun = new THREE.DirectionalLight(0xffffff, 1);
-  sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 2.2;
+  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 2.2;
   Object.assign(sun.shadow.camera, { left: -19, right: 19, top: 19, bottom: -19, near: 5, far: 90 });
   const sky = new THREE.HemisphereLight(0xffffff, 0xffffff, 1), lamp = new THREE.PointLight(0xffa550, 0, 26, 1.6);
   lamp.position.set(2, 2.2, 7);
   // Two weak lights from above, each with its own shadow, darken corners the way open sky does.
-  const fills = [[-13, 24, -9], [12, 26, 16]].map((at) => { const f = new THREE.DirectionalLight(0xffffff, 0.2); f.position.set(...at); f.castShadow = true; f.shadow.mapSize.set(2048, 2048); f.shadow.bias = -0.0005; f.shadow.normalBias = 0.03; Object.assign(f.shadow.camera, { left: -19, right: 19, top: 19, bottom: -19, near: 5, far: 70 }); return f; });
+  const fills = [[-13, 24, -9], [12, 26, 16]].map((at) => { const f = new THREE.DirectionalLight(0xffffff, 0.2); f.position.set(...at); f.castShadow = at[0] < 0; f.shadow.mapSize.set(1024, 1024); f.shadow.bias = -0.0005; f.shadow.normalBias = 0.03; Object.assign(f.shadow.camera, { left: -19, right: 19, top: 19, bottom: -19, near: 5, far: 70 }); return f; });
   scene.add(sun, sky, lamp, ...fills);
 
   // The dimension line beside the storey you are reading about.
@@ -235,18 +236,19 @@ if (window.THREE) {
 
   const now = { p: 0, mx: 0, my: 0 }, aim = { mx: 0, my: 0 };
   const mix = (a, b, t) => a + (b - a) * t, tmp = new THREE.Color(), v = new THREE.Vector3();
-  let W = 0, H = 0, tops = [];
+  let W = 0, H = 0, tops = [], share = 1, yaw = 0, spin = 0, drag = null, far = 0;
   const measure = () => {
-    W = innerWidth; H = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, W < 800 ? 1.75 : 2)); renderer.setSize(W, H, false);
+    W = innerWidth; H = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75) * share); renderer.setSize(W, H, false);
     tops = stops.map((s, i) => { const r = s.el.getBoundingClientRect(); return i === stops.length - 1 ? r.top + scrollY + r.height - H * 1.2 : i ? r.top + scrollY + r.height / 2 - H / 2 : 0; });
   };
   const progress = () => { const y = scrollY; let i = 0; while (i < tops.length - 2 && y > tops[i + 1]) i++; return i + Math.min(1, Math.max(0, (y - tops[i]) / Math.max(1, tops[i + 1] - tops[i]))); };
   const paint = (dt) => {
-    const k = still ? 1 : 1 - Math.exp(-dt * 5);
+    const k = still ? 1 : 1 - Math.exp(-dt * 12);
+    if (!drag) { yaw += spin * dt; spin *= Math.exp(-dt * 3); yaw += -yaw * (1 - Math.exp(-dt * 0.7)); }
     now.p = mix(now.p, progress(), k); now.mx = mix(now.mx, aim.mx, k * 0.6); now.my = mix(now.my, aim.my, k * 0.6);
     const i = Math.min(stops.length - 2, Math.floor(now.p)), A = stops[i], B = stops[i + 1]; let t = now.p - i;
-    t = Math.min(1, Math.max(0, (t - 0.18) / 0.64)); t = t * t * (3 - 2 * t);
-    const phone = W < 800, near = t < 0.5 ? A : B, L = (f) => mix(A[f], B[f], t), a = L('a') + now.mx * 0.14, e = L('e') - now.my * 0.05;
+    t = M.smooth(0.04, 0.96, t);
+    const phone = W < 800, near = t < 0.5 ? A : B, L = (f) => mix(A[f], B[f], t), a = L('a') + now.mx * 0.14 + yaw, e = L('e') - now.my * 0.05;
     const d = (L('d') + Math.sin(t * Math.PI) * 5) * (phone ? 1.6 : Math.max(1, 1.55 / (W / H)));
     v.set(mix(A.t[0], B.t[0], t), mix(A.t[1], B.t[1], t), mix(A.t[2], B.t[2], t));
     camera.position.set(v.x + Math.sin(a) * Math.cos(e) * d, v.y + Math.sin(e) * d, v.z + Math.cos(a) * Math.cos(e) * d); camera.lookAt(v);
@@ -273,16 +275,15 @@ if (window.THREE) {
       const g = near.on, side = phone ? 4.1 : 4.9, x = Math.cos(a) * side, z = -Math.sin(a) * side;
       ruler.position.set(x, g.position.y, z); ruler.scale.y = g.userData.h; ruler.rotation.y = a;
       v.set(x, g.position.y + g.userData.h / 2, z).project(camera);
-      $('dim').textContent = span(g.userData.months); $('dim').style.transform = `translate(${((v.x + 1) / 2) * W + 12}px,${((1 - v.y) / 2) * H - 13}px)`;
+      $('dim').textContent = span(g.userData.months); $('dim').style.transform = `translate(${Math.min(W - 92, ((v.x + 1) / 2) * W + 12)}px,${((1 - v.y) / 2) * H - 13}px)`;
     }
     renderer.render(scene, camera);
   };
-  let last = 0;
-  const loop = (time) => { paint(Math.min(0.1, (time - last) / 1000 || 0.016)); last = time; if (!still) requestAnimationFrame(loop); };
-  addEventListener('pointermove', (e) => { aim.mx = (e.clientX / W) * 2 - 1; aim.my = (e.clientY / H) * 2 - 1; });
-  const again = () => { measure(); if (still) paint(1); };
-  addEventListener('resize', again); if (still) addEventListener('scroll', () => paint(1), { passive: true });
-  document.fonts.ready.then(again); measure(); now.p = progress(); requestAnimationFrame(loop);
+  const ray = new THREE.Raycaster(), hit = (e) => { ray.setFromCamera({ x: (e.clientX / W) * 2 - 1, y: 1 - (e.clientY / H) * 2 }, camera); const all = [...storeys, ...pavilions]; let best = null; all.forEach((g, i) => { const box = new THREE.Box3(), p = new THREE.Vector3(); const u = g.userData, c = g.position; box.min.set(c.x - 3, c.y, c.z - 2.4); box.max.set(c.x + 3, c.y + u.h, c.z + 2.4); if (ray.ray.intersectBox(box, p)) { const d = p.distanceTo(camera.position); if (!best || d < best.d) best = { d, id: i < storeys.length ? `work-${i}` : `project-${i - storeys.length}` }; } }); return best; };
+  const view = $('model'); view.style.cursor = 'grab'; view.style.touchAction = 'pan-y';
+  addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { aim.mx = (e.clientX / W) * 2 - 1; aim.my = (e.clientY / H) * 2 - 1; } if (drag) { const d = (drag - e.clientX) * 0.006; yaw += d; spin = spin * 0.6 + d * 24; drag = e.clientX; far += Math.abs(d); } });
+  addEventListener('pointerdown', (e) => { if (e.target === view) { drag = e.clientX; far = 0; view.style.cursor = 'grabbing'; } }); addEventListener('pointerup', (e) => { if (drag && far < 0.03) { const b = hit(e); if (b) document.getElementById(b.id)?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' }); } drag = null; view.style.cursor = 'grab'; }); addEventListener('pointercancel', () => (drag = null));
+  addEventListener('resize', measure); document.fonts.ready.then(measure); measure(); now.p = progress(); M.run(document.body, paint, (q) => { share = q; measure(); });
 }
 </script>
 </body>

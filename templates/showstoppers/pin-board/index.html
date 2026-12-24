@@ -177,14 +177,14 @@ if(rd){
    for(let j=0;j<3;j++){const k=i*3+j;K[k]+=(P[0][j]+(P[1][j]-P[0][j])*l-K[k])*.2}}
   mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true;
   cx+=(px-cx)*.05;cy+=(py-cy)*.05;const b=A+cy*.12;cam.position.set(Math.sin(cx*.16)*D,Math.cos(b)*D,Math.sin(b)*D);cam.lookAt(0,1,0);rd.render(sc,cam);
-  if(!once&&vis)requestAnimationFrame(q=>frame(q))};
+  };
  const ray=new THREE.Raycaster(),pl=new THREE.Plane(new THREE.Vector3(0,1,0),-3),hit=new THREE.Vector3();
  const aim=e=>{const r=view.getBoundingClientRect();px=(e.clientX-r.left)/r.width*2-1;py=(e.clientY-r.top)/r.height*2-1;ray.setFromCamera({x:px,y:-py},cam);if(ray.ray.intersectPlane(pl,hit)){mx=hit.x;mz=hit.z}};
  if(!still){view.addEventListener('pointermove',aim);view.addEventListener('pointerdown',e=>{aim(e);rip.push([mx,mz,performance.now()])});['pointerleave','pointercancel'].forEach(k=>view.addEventListener(k,()=>{mx=mz=1e3;px=py=0}))}
  [0,1,2,3].forEach(k=>el('t'+k).onclick=()=>still?show(k):scrollTo({top:board.offsetTop+(board.offsetHeight-innerHeight)*[0,.35,.61,.9][k],behavior:'smooth'}));
  const go=()=>{el('fall').hidden=true;let w=0,h=0;
   const sizer=new ResizeObserver(()=>{const a=view.clientWidth,b=view.clientHeight;if(a==w&&Math.abs(b-h)<2)return;w=a;h=b;build()});sizer.observe(view);
-  const seen=new IntersectionObserver(([e])=>{const was=vis;vis=e.isIntersecting&&!still;if(vis&&!was)requestAnimationFrame(q=>frame(q))});seen.observe(view)};
+  MOTION.run(view,(dt,t)=>frame(t*1000,true),q=>rd.setPixelRatio(Math.min(devicePixelRatio||1,1.75)*q))};
  Promise.race([document.fonts.load("800 100px 'Sofia Sans Condensed'",CV.R.name.toUpperCase()),new Promise(r=>setTimeout(r,2500))]).then(go,go);
 }}
 </script>

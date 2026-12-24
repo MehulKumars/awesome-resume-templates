@@ -13,6 +13,8 @@ A new template should start from an idea none of the others use. A recoloured ve
 3. Read everything from `CV.R`, and pass all text through `CV.esc` and all links through `CV.href`.
 4. Add a 1280 by 800 screenshot to `previews/`, then list the template in `README.md` and `index.html`.
 
+Animated templates should use the `MOTION` helpers in `shared.js`. `MOTION.follow` turns scrolling into a position, `MOTION.words` moves text with it, and `MOTION.run` pauses the drawing off screen and lowers quality on slow devices. Tie movement to the scrollbar, not to a timer, so fast scrolling never skips anything.
+
 Before you open a pull request, check that it:
 
 - works at 390 pixels wide with no sideways scrolling
