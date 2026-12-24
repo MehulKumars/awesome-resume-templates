@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resume</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Yeseva+One&display=swap">
+<style>
+/* A plate with an endless floor painted on it. Every tile is the same size and there is no last one:
+   space itself is curved, so the far ones crowd against the rim. Scrolling walks from tile to tile. Drag to throw the floor around. */
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#10277d;color:#fdfbf3;font:400 21px/1.42 'Alegreya Sans','Gill Sans',sans-serif;overflow-x:clip}
+h1,h2,p,ul{margin:0;font-weight:inherit;font-size:inherit}
+.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+#plate{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+#plate:active{cursor:grabbing}
+/* Text slides out from under the plate. */
+#caps{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+nav{position:absolute;z-index:3;top:0;left:0;display:flex;gap:26px;padding:20px 4vw;font-size:20px;font-weight:500}
+nav a{text-decoration:none;padding:4px 0}nav a:hover{text-decoration:underline;text-underline-offset:6px}
+.cap{position:absolute;left:4vw;bottom:7vh;width:min(28vw,470px);will-change:transform;visibility:hidden;pointer-events:none}
+.cap:first-child{visibility:visible}.cap a{pointer-events:auto}
+.cap h1,.cap h2{font:400 calc(clamp(44px,5.6vw,92px)*var(--f,1))/.98 'Yeseva One',Georgia,serif;overflow-wrap:break-word}
+.cap .m{font-weight:700;margin:16px 0 10px}
+.cap ul{list-style:none;padding:0}.b li+li,.b p+p{margin-top:8px}.b b{font-weight:700}
+a{color:inherit;text-underline-offset:4px;text-decoration-thickness:1px}h1 a,h2 a{text-decoration-thickness:2px;text-underline-offset:8px}
+:focus-visible{outline:3px solid #fdfbf3;outline-offset:4px}
+@media(max-width:800px){nav{gap:18px;padding:14px 5vw;font-size:18px}body{font-size:18px;line-height:1.36}.cap{left:5vw;right:5vw;width:auto;bottom:auto;top:58%}.cap h1,.cap h2{font-size:calc(38px*var(--f,1))}.cap .m{margin:6px 0 6px}}
+</style>
+</head>
+<body>
+<main id="walk"><div class="stage" id="stage"><canvas id="plate" aria-hidden="true"></canvas><nav id="nav" aria-label="Main"></nav><div id="caps"></div></div></main>
+<script src="../../../resume.js"></script>
+<script src="../../../shared.js"></script>
+<script id="glaze" type="x-shader">#version 300 es
+precision highp float; precision highp sampler2DArray; uniform vec2 mid, dish; uniform vec4 step_[6]; uniform vec3 mouse; uniform int first, many; uniform sampler2DArray words; out vec4 o;
+const vec3 PAGE = vec3(.063, .153, .49), WHITE = vec3(.99, .98, .945), BLUE = vec3(.075, .2, .64), TEAL = vec3(.07, .64, .62), RED = vec3(.89, .21, .13); const float S6 = .5, C6 = .8660254, FAR = 1.41421356;
+vec2 mul(vec2 a, vec2 b){ return vec2(a.x * b.x - a.y * b.y, a.x * b.y + a.y * b.x); }
+// A walk across curved space: moves every point of the disc and says how much it was stretched there.
+vec2 walk(vec4 m, vec2 z, out float k){ vec2 d = mul(vec2(m.z, -m.w), z) + vec2(m.x, -m.y), n = mul(m.xy, z) + m.zw; float l = dot(d, d); k = 1. / l; return mul(n, vec2(d.x, -d.y)) / l; }
+vec2 sector(vec2 z){ z = abs(z); if (z.y * S6 > z.x * C6 * .33333333 && z.y > z.x * .57735027) { float k = 2. * (z.x * -.5 + z.y * .8660254); if (k > 0.) z -= k * vec2(-.5, .8660254); z.y = abs(z.y); if (z.y > z.x * .57735027) { float q = 2. * (z.x * -.5 + z.y * .8660254); z -= q * vec2(-.5, .8660254); z.y = abs(z.y); } } return z; }
+float leaf(vec2 p, float a, float b, float w){ float h = (b - a) * .5, R = (h * h + w * w) / (2. * w); return length(vec2(p.x - (a + b) * .5, abs(p.y) + R - w)) - R; }
+void lay(inout vec3 k, vec3 c, float d, float px){ k = mix(k, c, smoothstep(px, -px, d)); }
+vec3 tile(vec2 p, float px, bool odd, float grow){
+  vec2 q = vec2(p.x * C6 + p.y * S6, p.y * C6 - p.x * S6); float r = length(p), rim = length(p - vec2(FAR, 0.)) - 1.; vec3 k = odd ? TEAL : WHITE, line = odd ? WHITE : BLUE; float g = 1. + grow * .35;
+  lay(k, line, abs(rim - .02) - .004, px);
+  // Long petals to the corners, buds to the sides, a rosette in the middle.
+  float a = leaf(q, .1, .47, .072 * g); lay(k, odd ? WHITE : BLUE, a, px); lay(k, odd ? BLUE : TEAL, a + .014, px); lay(k, WHITE, leaf(q, .19, .39, .016 * g), px);
+  float b = leaf(p, .13, .36, .058 * g); lay(k, odd ? BLUE : WHITE, b - .012, px); lay(k, RED, b, px); lay(k, WHITE, leaf(p, .2, .315, .017 * g), px);
+  float c = r - .115 - .016 * cos(12. * atan(p.y, p.x)); lay(k, odd ? WHITE : BLUE, c, px); lay(k, odd ? RED : WHITE, r - .078, px); lay(k, odd ? WHITE : RED, r - .046 * g, px);
+  return mix(k, odd ? vec3(.2, .5, .62) : vec3(.62, .66, .74), smoothstep(.05, .3, px));
+}
+void main(){
+  vec2 z = (gl_FragCoord.xy - mid) / dish.x; float r = length(z), one = 1. / dish.x; vec3 k = PAGE; vec2 lit = z / max(r, 1e-4); float side = dot(lit, vec2(-.5, .866));
+  float sh = length(z - vec2(.02, -.05)); k *= 1. - .55 * smoothstep(1.2, 1., sh);
+  if (r < 1.) {
+    bool done = false; vec3 c; vec2 w; float s, grow = mouse.z * exp(-dot(z - mouse.xy, z - mouse.xy) * 14.);
+    for (int n = 0; n < 6; n++) { int id = first + n - 2; if (id < 0 || id >= many) continue; w = walk(step_[n], z, s); if (abs(w.x) > .56 || abs(w.y) > .56) continue; vec2 p = sector(w); float rim = length(p - vec2(FAR, 0.)) - 1.; if (rim < 0.) continue;
+      float px = s * one; bool odd = (id & 1) == 1; vec3 ground = odd ? BLUE : RED; c = ground; lay(c, WHITE, abs(rim - .024) - .005, px); float v = textureLod(words, vec3(w.x / .88 + .5, .5 - w.y / .88, float(id)), log2(max(px * 640. / .88, .01)) - .3).r; c = mix(c, WHITE, v); done = true; break; }
+    if (!done) { w = walk(step_[2], z, s); bool odd = (first & 1) == 1; for (int n = 0; n < 40; n++) { w = sector(w); vec2 d = w - vec2(FAR, 0.); float l = dot(d, d); if (l >= 1.) break; w = vec2(FAR, 0.) + d / l; s /= l; odd = !odd; } c = tile(w, s * one, odd, grow); }
+    // Glaze: the plate dips, and a window shines on it.
+    c *= 1. - .2 * smoothstep(.6, 1., r) * (.5 + .5 * side); c += .1 * smoothstep(.7, 1., r) * max(0., -side); float an = atan(z.y, z.x); c += .34 * smoothstep(.022, .0, abs(r - .915)) * smoothstep(.42, .1, abs(an - 2.35)); c += .2 * smoothstep(.012, .0, abs(r - .945)) * smoothstep(.3, .05, abs(an - 2.3)); k = c;
+  } else if (r < 1.075) { vec3 c = WHITE * (.9 + .1 * side); lay(c, BLUE, abs(r - 1.036) - .007, one); lay(c, BLUE, abs(r - 1.004) - .005, one); k = mix(c, k, smoothstep(1.075 - one * 1.5, 1.075, r)); }
+  o = vec4(k, 1.);
+}</script>
+<script>
+const M = MOTION, $ = (id) => document.getElementById(id), scenes = CV.scenes(), N = scenes.length, stage = $('stage'), canvas = $('plate'), track = M.follow($('walk'), N), first = (k) => scenes.findIndex((s) => s.kind === k);
+$('walk').style.height = `${100 + (N - 1) * 105}vh`;
+$('nav').innerHTML = [[CV.R.name, 0], ['Projects', first('project')], ['Work', first('work')], ['Contact', N - 1]].filter(([, i]) => i >= 0).map(([t, i]) => `<a href="#walk" data-go="${i}">${CV.esc(t)}</a>`).join('');
+$('caps').innerHTML = scenes.map((s, i) => `<article class="cap" style="--f:${Math.max(0.5, Math.min(1, 7.6 / Math.max(...s.word.split(/[\s-]/).map((w) => w.length)))).toFixed(3)}"><h${i ? 2 : 1}>${s.title}</h${i ? 2 : 1}><p class="m">${s.meta}</p><div class="b">${s.body}</div></article>`).join('');
+document.querySelectorAll('[data-go]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); track.go(+a.dataset.go); }));
+
+const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+if (gl) {
+  const { p, u } = M.program(gl, '#version 300 es\nlayout(location = 0) in vec2 at; void main(){ gl_Position = vec4(at, 0., 1.); }', $('glaze').textContent), caps = [...document.querySelectorAll('.cap')];
+  gl.bindVertexArray(gl.createVertexArray()); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  // Words, painted once and set into their tiles.
+  const bake = () => { const S = 640, c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }); c.width = c.height = S; const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 10, gl.R8, S, S, N); g.fillStyle = '#fff'; g.textAlign = 'center'; scenes.forEach((s, i) => { g.clearRect(0, 0, S, S); const lines = CV.lines(s.word, 8); g.font = "100px 'Yeseva One', Georgia, serif"; const wide = Math.max(...lines.map((l) => g.measureText(l).width)), size = Math.min((500 / wide) * 100, 350 / lines.length, 190); g.font = `${size}px 'Yeseva One', Georgia, serif`; const gap = size * 0.96; lines.forEach((l, n) => g.fillText(l, S / 2, S / 2 + (n - (lines.length - 1) / 2) * gap + size * 0.29)); const d = g.getImageData(0, 0, S, S).data, a = new Uint8Array(S * S); for (let k = 0; k < a.length; k++) a[k] = d[k * 4 + 3]; gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, S, S, 1, gl.RED, gl.UNSIGNED_BYTE, a); }); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, gl.CLAMP_TO_EDGE); };
+  let W = 0, H = 0, share = 1, dish = [0, 0, 1]; const resize = () => { W = stage.clientWidth; H = stage.clientHeight; const d = Math.min(devicePixelRatio || 1, 2) * share; canvas.width = W * d; canvas.height = H * d; dish = W <= 800 ? [W * 0.5, H * 0.32, Math.min(W * 0.56, H * 0.235)] : [W * 0.71, H * 0.5, Math.min(W * 0.345, H * 0.6)]; const cut = `radial-gradient(circle at ${dish[0]}px ${dish[1]}px,transparent ${dish[2] * 1.075}px,#000 ${dish[2] * 1.075 + 1}px)`; $('caps').style.webkitMaskImage = $('caps').style.maskImage = cut; };
+
+  // Steps across the curved plane. Each is two complex numbers; doing one after another is a small matrix product.
+  const WAY = [0, 60, -60, 0, -60, 60].map((d) => (d * Math.PI) / 180), SPAN = 2 * Math.acosh(Math.SQRT2), then = (a, b) => [a[0] * b[0] - a[1] * b[1] + a[2] * b[2] + a[3] * b[3], a[0] * b[1] + a[1] * b[0] + a[3] * b[2] - a[2] * b[3], a[0] * b[2] - a[1] * b[3] + a[2] * b[0] + a[3] * b[1], a[0] * b[3] + a[1] * b[2] + a[3] * b[0] - a[2] * b[1]], go = (len, way) => [Math.cosh(len / 2), 0, Math.sinh(len / 2) * Math.cos(way), Math.sinh(len / 2) * Math.sin(way)], from = (x, y) => { const l = Math.hypot(x, y); return go(2 * Math.atanh(Math.min(l, 0.985)), Math.atan2(y, x)); };
+  const apply = (m, x, y) => { const nx = m[0] * x - m[1] * y + m[2], ny = m[0] * y + m[1] * x + m[3], dx = m[2] * x + m[3] * y + m[0], dy = m[2] * y - m[3] * x - m[1], l = dx * dx + dy * dy; return [(nx * dx + ny * dy) / l, (ny * dx - nx * dy) / l]; };
+  let view = [1, 0, 0, 0], vx = 0, vy = 0, drag = null, idle = 9, tiles = []; const mouse = { x: 0, y: 0, k: 0, on: false }, spot = (e) => { let x = (e.clientX - dish[0]) / dish[2], y = (dish[1] - e.clientY) / dish[2]; const l = Math.hypot(x, y); if (l > 0.93) { x *= 0.93 / l; y *= 0.93 / l; } return [x, y]; };
+  const frame = (dt) => {
+    const at = track.update(dt), i = Math.min(N - 1, Math.floor(at + 1e-4)), t = i === N - 1 ? 0 : M.clamp(at - i), k = 1 - Math.exp(-dt * 6);
+    if (!drag) { idle += dt; if (Math.hypot(vx, vy) > 0.01) { view = then(view, go(-Math.hypot(vx, vy) * dt, Math.atan2(vy, vx))); const f = Math.exp(-dt * 1.5); vx *= f; vy *= f; } const pull = Math.abs(track.speed) > 0.05 ? 7 : idle > 1.1 ? 2.2 * Math.min(1, idle - 1.1) : 0; if (pull) { const f = Math.exp(-dt * pull), q = Math.hypot(view[0], view[1]), s = Math.hypot(view[2], view[3]), turn = Math.atan2(view[1], view[0]), way = Math.atan2(view[3], view[2]) + turn, len = 2 * Math.atanh(Math.min(0.99999, s / q)) * f, spin = turn * f; view = then(go(len, way), [Math.cos(spin), Math.sin(spin), 0, 0]); } const n = Math.sqrt(view[0] ** 2 + view[1] ** 2 - view[2] ** 2 - view[3] ** 2) || 1; view = view.map((v) => v / n); }
+    const way = (n) => WAY[((n % WAY.length) + WAY.length) % WAY.length], here = then(go(SPAN * t, way(i)), view), a = go(SPAN, way(i - 1)), ahead = [here]; tiles = [null, null, here, null, null, null]; tiles[1] = then(a, here); tiles[0] = then(go(SPAN, way(i - 2)), tiles[1]); for (let n = 3; n < 6; n++) tiles[n] = then(go(-SPAN, way(i + n - 3)), tiles[n - 1]); tiles.i = i;
+    mouse.k += ((mouse.on ? 1 : 0) - mouse.k) * k; const d = canvas.width / W; gl.viewport(0, 0, canvas.width, canvas.height); gl.useProgram(p); gl.uniform2f(u('mid'), dish[0] * d, canvas.height - dish[1] * d); gl.uniform2f(u('dish'), dish[2] * d, 0); gl.uniform4fv(u('step_[0]'), tiles.flat()); gl.uniform3f(u('mouse'), mouse.x, mouse.y, mouse.k); gl.uniform1i(u('first'), i); gl.uniform1i(u('many'), N); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    caps.forEach((c, n) => { const o = n - at, on = Math.abs(o) < 0.98; if (c._v !== on) { c.style.visibility = on ? 'visible' : 'hidden'; c._v = on; } if (on) c.style.transform = Math.abs(o) < 0.0008 ? '' : W <= 800 ? `translate3d(0,${(-o * H * 0.56).toFixed(1)}px,0)` : `translate3d(${(o * W * 0.52).toFixed(1)}px,0,0)`; });
+  };
+  canvas.addEventListener('pointermove', (e) => { const [x, y] = spot(e); mouse.on = true; mouse.x = x; mouse.y = y; if (!drag) return; const dx = x - drag.x, dy = y - drag.y, now = performance.now(), s = Math.max(8, now - drag.t) / 1000, f = 2 / (1 - x * x - y * y); view = then(view, then(from(drag.x, drag.y), from(-x, -y))); drag.far += Math.hypot(dx, dy); vx = vx * 0.5 + (Math.min(f, 4) * dx) / s * 0.5; vy = vy * 0.5 + (Math.min(f, 4) * dy) / s * 0.5; const v = Math.hypot(vx, vy); if (v > 7) { vx *= 7 / v; vy *= 7 / v; } drag.x = x; drag.y = y; drag.t = now; });
+  canvas.addEventListener('pointerdown', (e) => { const [x, y] = spot(e); drag = { x, y, t: performance.now(), far: 0 }; vx = vy = 0; if (e.pointerType === 'mouse') canvas.setPointerCapture(e.pointerId); });
+  const drop = (e) => { if (drag && drag.far < 0.02 && e.type === 'pointerup') { const n = tiles.findIndex((m, n) => { const id = tiles.i + n - 2; if (!m || id < 0 || id >= N) return false; const [x, y] = apply(m, drag.x, drag.y); return Math.hypot(x, y) < 0.44; }); if (n >= 0) track.go(tiles.i + n - 2); } if (drag && performance.now() - drag.t > 90) vx = vy = 0; drag = null; idle = 0; if (e.pointerType !== 'mouse') mouse.on = false; }; canvas.addEventListener('pointerup', drop); canvas.addEventListener('pointercancel', drop); canvas.addEventListener('pointerleave', () => (mouse.on = false));
+  document.fonts.load("100px 'Yeseva One'", 'abc').catch(() => {}).then(() => { bake(); resize(); addEventListener('resize', resize); M.run($('walk'), frame, (q) => { share = q; resize(); }); });
+} else M.plain();
+</script>
+</body>
+</html>

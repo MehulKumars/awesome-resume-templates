@@ -121,19 +121,20 @@ if (window.THREE) {
   };
 
   const X = (i) => (i / NX - 0.5) * CW * 0.92, fold = (i) => Math.sin((i / NX) * Math.PI * 11 + Math.sin(i * 0.29)) * 0.2, home = (n) => (n && !phone ? vw * 0.17 : 0), spread = () => Math.max(vw * 1.02, CW * 1.3);
-  // Cloth is only made for the banner in front of you and its neighbours.
+  // The first banner is left to hang until it settles. The others start from its folds, printed while the page is idle.
+  let prints = []; const ready = () => M.soon(Array.from({ length: count }, (_, n) => [() => { if (!prints[n]) prints[n] = print(n); }, () => renderer.initTexture(prints[n] || (prints[n] = print(n))), () => { const b = hang(n); if (Math.abs(n - track.at) > 1) b.mesh.visible = false; }]).flat());
   const hang = (n) => {
-    if (banners[n]) return banners[n]; const geo = new THREE.PlaneGeometry(CW, CH, NX, NY), pos = geo.attributes.position.array, prev = new Float32Array(N * 3), map = print(n), x0 = home(n) + (n - track.at) * spread();
+    if (banners[n]) return banners[n]; const geo = new THREE.PlaneGeometry(CW, CH, NX, NY), pos = geo.attributes.position.array, prev = new Float32Array(N * 3), map = prints[n] || (prints[n] = print(n)), x0 = home(n) + (n - track.at) * spread();
     const mat = new THREE.MeshPhysicalMaterial({ map, side: THREE.DoubleSide, roughness: 0.42, clearcoat: 0.3, clearcoatRoughness: 0.38, bumpMap: bump, bumpScale: 0.004 }), mesh = new THREE.Mesh(geo, mat); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.position.y = lineY();
     for (let j = 0, k = 0; j <= NY; j++) for (let i = 0; i <= NX; i++, k += 3) { pos[k] = prev[k] = X(i) + x0; pos[k + 1] = prev[k + 1] = -(j / NY) * CH; pos[k + 2] = prev[k + 2] = fold(i) * (0.6 + j / NY) + Math.sin(i * 0.26 + j * 0.16) * 0.1; }
-    scene.add(mesh); const b = (banners[n] = { mesh, geo, pos, prev, x: x0, n }); for (let i = 0; i < 50; i++) step(b, 1 / 60, 0); return b;
+    scene.add(mesh); const b = (banners[n] = { mesh, geo, pos, prev, x: x0, n }); const like = banners.find((o) => o && o !== b); if (like) for (let k = 0; k < N * 3; k += 3) { pos[k] = prev[k] = like.pos[k] + x0 - like.x; pos[k + 1] = prev[k + 1] = like.pos[k + 1]; pos[k + 2] = prev[k + 2] = like.pos[k + 2]; } else for (let i = 0; i < 50; i++) step(b, 1 / 60, 0); return b;
   };
   const lineY = () => (phone ? vh * 0.4 : vh * 0.41);
   const layout = () => {
     W = $('silk').clientWidth; H = $('silk').clientHeight; phone = W < 800; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75) * share); renderer.setSize(W, H, false); camera.aspect = W / H; camera.position.z = 26; camera.updateProjectionMatrix();
     const h = 2 * Math.tan((11 * Math.PI) / 180) * 26, w = h * camera.aspect; if (w === vw && h === vh) return; vh = h; vw = w; CH = phone ? vh * 0.5 : vh * 0.72; CW = phone ? vw * 0.86 : Math.min(vw * 0.58, CH * 1.5); bump.repeat.set(CW * 22, CH * 22); rope.position.set(0, lineY(), 0);
     const l = [], at = (i, j) => (j * ROW + i) * 3, rx = CW / NX, ry = CH / NY; for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) { if (i < NX) l.push(at(i, j), at(i + 1, j), rx); if (j < NY) l.push(at(i, j), at(i, j + 1), ry); if (i < NX && j < NY) l.push(at(i, j), at(i + 1, j + 1), Math.hypot(rx, ry)); if (i < NX - 1) l.push(at(i, j), at(i + 2, j), rx * 2); } links = new Float32Array(l);
-    banners.forEach((b) => { scene.remove(b.mesh); b.geo.dispose(); b.mesh.material.map.dispose(); b.mesh.material.dispose(); }); banners = [];
+    banners.forEach((b) => { scene.remove(b.mesh); b.geo.dispose(); b.mesh.material.dispose(); }); prints.forEach((t) => t.dispose()); prints = []; banners = []; ready();
   };
   // One step of the cloth: air and gravity, then the threads pull everything back to length.
   const step = (b, dt, drift) => {

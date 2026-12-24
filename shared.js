@@ -34,7 +34,32 @@
   const longest = Math.max(1, ...String(R.name).split(/[\s-]+/).map((word) => word.length));
   const fit = (letters) => Math.min(1, letters / longest);
 
-  window.CV = { R, esc, href, dates, years, months, longest, fit, mail: `mailto:${encodeURIComponent(R.email || '').replace('%40', '@')}` };
+  // The whole resume as a list of scenes, for templates that show one thing at a time.
+  // `word` is plain text to draw with; `title`, `meta` and `body` are HTML.
+  const scenes = () => {
+    const link = (item) => (item.url ? `<a href="${href(item.url)}">${esc(item.name)}</a>` : esc(item.name));
+    const list = (items) => `<ul>${items.map((i) => `<li>${i}</li>`).join('')}</ul>`;
+    const facts = [...R.skills.map((s) => `<b>${esc(s.group)}</b> ${esc(s.items.join(', '))}`), ...R.education.map((e) => `<b>${esc(e.course)}</b> ${esc(e.school)}, ${years(e)}`)];
+    return [
+      { kind: 'name', word: R.name, title: esc(R.name), meta: `${esc(R.role)}, ${esc(R.location)}`, body: `<p>${esc(R.summary)}</p>` },
+      ...R.projects.map((p) => ({ kind: 'project', word: p.name, title: link(p), meta: esc(p.kind), body: `<p>${esc(p.text)}</p><p>${esc(p.stack.join(', '))}</p>` })),
+      ...R.work.map((j) => ({ kind: 'work', word: j.company, title: esc(j.company), meta: `${esc(j.role)}, ${years(j)}`, body: `<p>${esc(j.summary)}</p>${j.points.length ? list(j.points.map(esc)) : ''}` })),
+      R.openSource.length && { kind: 'open', word: 'Open source', title: 'Open source', meta: 'Free to use and change', body: list(R.openSource.map((o) => `<b>${link(o)}</b> ${esc(o.text)}`)) },
+      facts.length && { kind: 'skills', word: 'Skills', title: 'Skills', meta: R.education.length ? 'And education' : '', body: list(facts) },
+      { kind: 'contact', word: 'Say hello', title: 'Say hello', meta: `<a href="mailto:${encodeURIComponent(R.email || '').replace('%40', '@')}">${esc(R.email)}</a>`, body: `<p>${R.links.map((l) => `<a href="${href(l.url)}">${esc(l.label)}</a>`).join(' &nbsp; ')}</p>` },
+    ].filter(Boolean);
+  };
+
+  // Breaks a title into lines of about `max` letters. Only words too long for a line of their own are hyphenated.
+  const lines = (text, max) => {
+    const out = [''];
+    for (const word of text.split(/\s+/)) {
+      word.split(/(?<=-)/).flatMap((bit) => { if (bit.length <= max * 1.4) return [bit]; const size = Math.ceil(bit.length / Math.ceil(bit.length / max)); return bit.match(new RegExp(`.{1,${size}}`, 'g')).map((b, i, all) => (i < all.length - 1 ? `${b}-` : b)); }).forEach((bit, i) => { const last = out[out.length - 1], gap = last && !i ? ' ' : ''; if (last && (last + gap + bit).length > max) out.push(bit); else out[out.length - 1] = last + gap + bit; });
+    }
+    return out;
+  };
+
+  window.CV = { R, scenes, lines, esc, href, dates, years, months, longest, fit, mail: `mailto:${encodeURIComponent(R.email || '').replace('%40', '@')}` };
   document.title = `${R.name}, ${R.role}`;
 }
 
@@ -65,15 +90,46 @@ window.MOTION = {
     items.forEach((el, i) => { const d = i - at, o = 1 - this.smooth(0.2, 0.5, Math.abs(d)), on = o > 0.01; if (on || el._on !== false) { el.style.opacity = o; el.style.visibility = on ? 'visible' : 'hidden'; el.style.transform = `translate3d(${d * x}px,${d * y}px,0)`; } el._on = on; });
   },
 
+  // Milliseconds between two refreshes of this screen, measured before anything heavy starts.
+  beat: 1000 / 60,
+
   // Runs `draw` only while `el` is on screen. If frames run late it calls `lighter` with a smaller share of full quality.
   run(el, draw, lighter) {
     if (this.still) { const once = () => draw(1, 2); once(); addEventListener('scroll', once, { passive: true }); addEventListener('resize', once); return; }
     let on = false, last = 0, late = 0, count = 0, share = 1;
+    // A frame is late compared with this screen's own rhythm, so 60 Hz and 144 Hz screens are both judged fairly.
     const loop = (t) => {
       if (!on) return; const ms = t - last || 16; last = t;
-      if (ms < 250 && lighter) { count++; late += ms > 21 ? 1 : 0; if (count >= 45) { if (late > 16 && share > 0.45) lighter((share *= 0.8)); count = late = 0; } }
+      if (ms < 250 && lighter) { count++; late += ms > this.beat * 1.55 ? 1 : 0; if (count >= 45) { if (late > 14 && share > 0.45) lighter((share *= 0.8)); count = late = 0; } }
       draw(Math.min(0.04, ms / 1000), t / 1000); requestAnimationFrame(loop);
     };
     new IntersectionObserver(([e]) => { const was = on; on = e.isIntersecting; if (on && !was) { last = performance.now(); count = late = 0; requestAnimationFrame(loop); } }, { rootMargin: '10% 0px' }).observe(el);
   },
+
+  // For browsers without 3D graphics: drops the canvas and stacks every caption as ordinary text.
+  plain() {
+    const css = document.createElement('style');
+    css.textContent = 'main{height:auto!important}.stage{position:static!important;height:auto!important}.stage canvas{display:none!important}.stage nav{position:static!important}.cap,.page{position:static!important;visibility:visible!important;width:auto!important;height:auto!important;padding:28px 5vw!important}.page *{position:static!important}';
+    document.head.append(css);
+  },
+
+  // Does small jobs one at a time while the page is otherwise idle, so nothing has to be made in the middle of a scroll.
+  soon(jobs) {
+    const next = () => { const job = jobs.shift(); if (!job) return; job(); setTimeout(() => ('requestIdleCallback' in window ? requestIdleCallback(next, { timeout: 400 }) : next()), 30); };
+    setTimeout(next, 250);
+  },
+
+  // A WebGL 2 program with its uniforms looked up once.
+  program(gl, vertex, fragment) {
+    const p = gl.createProgram(), seen = {};
+    for (const [type, code] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) { const s = gl.createShader(type); gl.shaderSource(s, code.trim()); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); }
+    gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) console.error(gl.getProgramInfoLog(p));
+    return { p, u: (name) => (name in seen ? seen[name] : (seen[name] = gl.getUniformLocation(p, name))) };
+  },
 };
+
+{
+  const gaps = []; let last = 0;
+  const tick = (t) => { if (last) gaps.push(t - last); last = t; if (gaps.length < 14) requestAnimationFrame(tick); else { gaps.sort((a, b) => a - b); MOTION.beat = Math.min(1000 / 50, Math.max(1000 / 125, gaps[3])); } };
+  requestAnimationFrame(tick);
+}

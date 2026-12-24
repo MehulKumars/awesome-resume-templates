@@ -103,7 +103,7 @@ if (gl) {
   let held = null, over = false, gateAt = { x: 0, y: 0, r: 0 }, squash = 0; const point = { x: 9, y: 9, vx: 0, vy: 0 };
   const place = (e) => { const r = canvas.getBoundingClientRect(); return [((e.clientX - r.left) * 2 - r.width) / r.height, 1 - ((e.clientY - r.top) * 2) / r.height]; };
   const frame = (dt, time) => {
-    const at = track.update(dt), i = Math.min(stack.length - 1, Math.floor(at + 1e-6)), t = i < stack.length - 1 ? at - i : 0, k = small(); M.words(caps, at, { y: canvas.clientHeight * 0.13 }); if (i !== was) { if (i > was) grown = 0; was = i; } grown = Math.max(Math.min(1, grown + dt * 1.7), M.smooth(0, 0.3, t)); const swell = 1 - (1 - grown) ** 3;
+    const at = track.update(dt), i = Math.min(stack.length - 1, Math.floor(at + 1e-6)), t = i < stack.length - 1 ? at - i : 0, k = small(); M.words(caps, at, { y: canvas.clientHeight * 0.13 }); if (i !== was) { if (i > was) grown = 0; was = i; soon(i); } grown = Math.max(Math.min(1, grown + dt * 1.7), M.smooth(0, 0.3, t)); const swell = 1 - (1 - grown) ** 3;
     stage.style.color = PAPER[(t > 0.55 ? i + 1 : i) % PAPER.length][1];
     for (const b of drops) { if (!b.set) { b.x *= as; b.set = true; } const r = b.r * k;
       if (held === b) { b.vx += ((point.x - b.x) * 190 - b.vx * 24) * dt; b.vy += ((point.y - b.y) * 190 - b.vy * 24) * dt; } else {
@@ -115,12 +115,13 @@ if (gl) {
     const last = i >= stack.length - 1; gateAt.r = last ? 0 : rest * (1 + squash * 0.16) * Math.pow(cover / rest, open) * swell;
     gl.viewport(0, 0, W, H); gl.uniform2f(U.R, W, H); gl.uniform1f(U.T, time); gl.uniform1f(U.OPEN, open); gl.uniform4f(U.P, gateAt.x, gateAt.y, gateAt.r, 1 - open); gl.uniform3fv(U.J, drops.flatMap((b) => [b.x, b.y, b.r * k * swell])); const a = poster(i), b = poster(Math.min(stack.length - 1, i + 1)); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, b); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, a); gl.uniform1i(U.A, 0); gl.drawArrays(gl.TRIANGLES, 0, 3); point.vx *= 0.8; point.vy *= 0.8;
   };
-  let grown = 0, was = 0;
+  // The posters around this one are painted while the page is idle.
+  let grown = 0, was = 0; const soon = (i) => M.soon([i + 1, i + 2, i - 1].filter((n) => stack[n] && !posters[n]).map((n) => () => poster(n)));
   const hit = (x, y) => Math.hypot(x - gateAt.x, y - gateAt.y) < gateAt.r + 0.03, pick = (x, y) => drops.find((b) => Math.hypot(b.x - x, b.y - y) < b.r * small() + 0.03);
   canvas.addEventListener('pointermove', (e) => { const [x, y] = place(e); point.vx = (x - point.x) * 12; point.vy = (y - point.y) * 12; if (point.x > 8) point.vx = point.vy = 0; point.x = x; point.y = y; over = hit(x, y); canvas.style.cursor = over ? 'pointer' : held ? 'grabbing' : pick(x, y) ? 'grab' : 'default'; });
   canvas.addEventListener('pointerdown', (e) => { const [x, y] = place(e); point.x = x; point.y = y; if (hit(x, y)) return track.go(Math.round(track.at) + 1); held = pick(x, y) || null; if (held && e.pointerType === 'mouse') canvas.setPointerCapture(e.pointerId); });
   for (const n of ['pointerup', 'pointercancel', 'pointerleave']) canvas.addEventListener(n, () => { held = null; point.x = point.y = 9; over = false; });
-  document.fonts.load("800 100px 'Red Hat Display'", stack.map((s) => s.word).join('')).catch(() => {}).then(() => { resize(); let w = innerWidth, h = innerHeight; addEventListener('resize', () => { if (innerWidth === w && Math.abs(innerHeight - h) < 120) return; w = innerWidth; h = innerHeight; Object.values(posters).forEach((t) => gl.deleteTexture(t)); posters = {}; resize(); }); document.querySelector('.stage').classList.add('live'); M.run($('table'), frame, (q) => { share = q; resize(); }); });
+  document.fonts.load("800 100px 'Red Hat Display'", stack.map((s) => s.word).join('')).catch(() => {}).then(() => { resize(); let w = innerWidth, h = innerHeight; addEventListener('resize', () => { if (innerWidth === w && Math.abs(innerHeight - h) < 120) return; w = innerWidth; h = innerHeight; Object.values(posters).forEach((t) => gl.deleteTexture(t)); posters = {}; resize(); }); document.querySelector('.stage').classList.add('live'); soon(0); M.run($('table'), frame, (q) => { share = q; resize(); }); });
 }
 </script>
 </body>

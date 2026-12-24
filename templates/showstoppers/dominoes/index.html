@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resume</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=Rubik:wght@400;500;600&display=swap">
+<style>
+/* Thousands of dominoes stand in rows. Scrolling pushes the first one, and the faces they show as they fall spell the next word.
+   Scroll back and they stand up again. Run the pointer over fallen ones to comb them upright, click to send a wave through them. */
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#3b1233;color:#ffeedd;font:400 19px/1.45 Rubik,'Helvetica Neue',Arial,sans-serif;overflow-x:clip}
+h1,h2,p,ul{margin:0;font-weight:inherit;font-size:inherit}
+.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+#floor{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
+nav{position:absolute;z-index:3;top:0;left:0;right:0;display:flex;gap:26px;padding:18px 5vw;font-weight:500}
+nav a:first-child{margin-right:auto}nav a{text-decoration:none;padding:4px 0}nav a:hover{text-decoration:underline;text-underline-offset:6px}
+.cap{position:absolute;left:5vw;right:5vw;top:75%;display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:0 40px;transform-origin:0 0;will-change:transform;visibility:hidden;pointer-events:none}
+.cap:first-child{visibility:visible}.cap.on{pointer-events:auto}
+.cap h1,.cap h2{overflow-wrap:anywhere;font-weight:600;font-size:26px;line-height:1.2}.cap .m{margin-top:4px}
+.cap ul{list-style:none;padding:0}.b li+li,.b p+p{margin-top:6px}.b b{font-weight:600}.b{max-width:70ch}
+a{color:inherit;text-underline-offset:4px;text-decoration-thickness:1px}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+@media(max-width:800px){nav{gap:18px;padding:14px 5vw}body{font-size:16px;line-height:1.4}.cap{display:block;top:54%}.cap .m{margin-bottom:10px}}
+</style>
+</head>
+<body>
+<main id="run"><div class="stage" id="stage"><canvas id="floor" aria-hidden="true"></canvas><nav id="nav" aria-label="Main"></nav><div id="caps"></div></div></main>
+<script src="../../../resume.js"></script>
+<script src="../../../shared.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const M = MOTION, $ = (id) => document.getElementById(id), scenes = CV.scenes(), N = scenes.length, stage = $('stage'), canvas = $('floor'), track = M.follow($('run'), N), first = (k) => scenes.findIndex((s) => s.kind === k);
+$('run').style.height = `${100 + (N - 1) * 150}vh`;
+$('nav').innerHTML = [[CV.R.name, 0], ['Projects', first('project')], ['Work', first('work')], ['Contact', N - 1]].filter(([, i]) => i >= 0).map(([t, i]) => `<a href="#run" data-go="${i}">${CV.esc(t)}</a>`).join('');
+$('caps').innerHTML = scenes.map((s, i) => `<article class="cap"><div><h${i ? 2 : 1}>${s.title}</h${i ? 2 : 1}><p class="m">${s.meta}</p></div><div class="b">${s.body}</div></article>`).join('');
+document.querySelectorAll('[data-go]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); track.go(+a.dataset.go); }));
+
+const start = () => {
+  // Field, letters, edges. One set per word, in turn.
+  const PAINT = [['#ff7350', '#fff3da', '#ffd8c6'], ['#35c6a0', '#122a66', '#d2fbee'], ['#ffc93c', '#c4005f', '#fff2c9'], ['#4f74ff', '#ffffff', '#d5deff'], ['#ff9bcb', '#7d0029', '#ffe2f0'], ['#b4e04a', '#0f4b2a', '#f0ffd2'], ['#f6f0e4', '#e2302b', '#ffffff']].map((r) => r.map((h) => new THREE.Color(h).convertSRGBToLinear()));
+  const small = innerWidth <= 800, COLS = small ? 74 : 136, ROWS = small ? 50 : 46, PX = 0.5, PZ = 0.56, wide = COLS * PX, tall = ROWS * PZ, STEP = wide + 6, WAVE = 5.5;
+  let W = 0, H = 0, share = 1;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(26, 1, 1, 400), caps = [...document.querySelectorAll('.cap')]; renderer.outputEncoding = THREE.sRGBEncoding; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; scene.background = new THREE.Color('#3b1233');
+  scene.add(new THREE.HemisphereLight('#fff6ee', '#a98a9c', 0.7)); const sun = new THREE.DirectionalLight('#fff4e6', 0.72); sun.castShadow = true; sun.shadow.mapSize.set(small ? 1024 : 2048, small ? 1024 : 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02; scene.add(sun, sun.target);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(1200, 400), new THREE.ShadowMaterial({ color: '#1c0417', opacity: 0.55 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+
+  // One domino, hinged on its bottom edge. Every copy works out in the shader how far it has fallen.
+  const T = 0.15, box = new THREE.BoxBufferGeometry(T, 1, PZ * 0.88); box.translate(T / 2, 0.5, 0); const combed = Array.from({ length: 14 }, () => new THREE.Vector4(0, 0, 0, 0)), shared = { comb: { value: combed }, ring: { value: new THREE.Vector4(0, 0, -1, 0) } };
+  const bend = `
+    vec2 at_ = cell.xy; float s_ = clamp((front - at_.x - sin(at_.y * .9 + cell.w * .4) * .35 - sin(at_.y * .23 + 1.) * 1.3) / ${WAVE.toFixed(1)}, 0., 1.); float f_ = s_ * s_ * (2.2 - 1.2 * s_), up_ = 0.;
+    for (int i = 0; i < 14; i++) { vec2 d_ = at_ + vec2(shift, 0.) - comb[i].xy; up_ = max(up_, comb[i].z * smoothstep(2.6, .5, length(d_))); }
+    float away_ = length(at_ + vec2(shift, 0.) - ring.xy) - ring.z; up_ = max(up_, ring.w * exp(-away_ * away_ * .35)); f_ *= 1. - up_ * .97;
+    float a_ = f_ * 1.265, ca_ = cos(a_), sa_ = sin(a_);`;
+  const make = (paint) => {
+    const own = { front: { value: 0 }, shift: { value: 0 }, field: { value: paint[0] }, ink: { value: paint[1] }, rim: { value: paint[2] } };
+    const inject = (m) => { m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, own, shared); sh.vertexShader = 'attribute vec4 cell; uniform float front, shift; uniform vec4 comb[14], ring; varying vec2 vTone; varying float vFace;\n' + sh.vertexShader.replace('#include <beginnormal_vertex>', `${bend} vec3 objectNormal = vec3(normal.x * ca_ + normal.y * sa_, -normal.x * sa_ + normal.y * ca_, normal.z); vFace = step(normal.x, -.5); vTone = cell.zw;`).replace('#include <begin_vertex>', `${/depth/i.test(m.type) ? bend : ''} vec3 transformed = vec3(${T} + (position.x - ${T}) * ca_ + position.y * sa_ + at_.x, -(position.x - ${T}) * sa_ + position.y * ca_, position.z + at_.y);`); sh.fragmentShader = 'uniform vec3 field, ink, rim; varying vec2 vTone; varying float vFace;\n' + sh.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb = mix(rim, mix(field, ink, vTone.x), vFace) * (1. - .13 * vTone.y);'); }; return m; };
+    return { own, look: inject(new THREE.MeshStandardMaterial({ roughness: 0.82 })), dark: inject(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking })) };
+  };
+  // Draws the word small and reads it back, one dot for each domino.
+  const cells = (word) => {
+    const c = document.createElement('canvas'), g = c.getContext('2d'), Q = 4; c.width = COLS * Q; c.height = ROWS * Q; const lines = CV.lines(word, small ? 7 : 12).map((l) => l.toUpperCase());
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = "100px 'Rubik Mono One', 'Arial Black', sans-serif"; const cap = g.measureText('H').actualBoundingBoxAscent, w = Math.max(...lines.map((l) => g.measureText(l).width)), sx = Math.min((c.width * 0.93) / w, 3), room = (c.height * (lines.length > 1 ? 0.84 : 0.78)) / lines.length, sy = Math.min((room * (lines.length > 1 ? 0.88 : 1)) / cap, sx * 2.4); lines.forEach((l, i) => { const mid = c.height / 2 + (i - (lines.length - 1) / 2) * Math.min(room, cap * sy * 1.18); g.setTransform(sx, 0, 0, sy, c.width / 2, mid + (cap * sy) / 2); g.fillText(l, 0, 0); });
+    const d = g.getImageData(0, 0, c.width, c.height).data, out = new Float32Array(COLS * ROWS * 4); let k = 0; for (let r = 0; r < ROWS; r++) for (let q = 0; q < COLS; q++) { let a = 0; for (let y = 0; y < Q; y++) for (let x = 0; x < Q; x++) a += d[((r * Q + y) * c.width + q * Q + x) * 4 + 3]; out[k++] = (q + 0.5) * PX - wide / 2; out[k++] = (r + 0.5) * PZ - tall / 2; out[k++] = a / (255 * Q * Q) > 0.5 ? 1 : 0; out[k++] = Math.random(); } return out;
+  };
+  const fields = [], field = (i) => { if (fields[i]) return fields[i]; const g = new THREE.InstancedBufferGeometry(); g.index = box.index; g.attributes.position = box.attributes.position; g.attributes.normal = box.attributes.normal; g.setAttribute('cell', new THREE.InstancedBufferAttribute(cells(scenes[i].word), 4)); g.instanceCount = COLS * ROWS; const m = make(PAINT[i % PAINT.length]), mesh = new THREE.Mesh(g, m.look); mesh.customDepthMaterial = m.dark; mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.position.x = i * STEP; m.own.shift.value = i * STEP; mesh.visible = false; scene.add(mesh); return (fields[i] = { mesh, own: m.own }); };
+
+  const target = new THREE.Vector3(), v = new THREE.Vector3(), look = { x: 0, y: 0, tx: 0, ty: 0 }, ray = new THREE.Raycaster(), flat = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.3), hit = new THREE.Vector3(), mouse = new THREE.Vector2(); let begin = M.still ? 1 : 0, near = 60, hot = false, nib = 0, last = null;
+  const resize = () => { W = stage.clientWidth; H = stage.clientHeight; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, small ? 1.5 : 2) * share); renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); const f = Math.tan((camera.fov * Math.PI) / 360); near = Math.max((wide * (small ? 0.545 : 0.53)) / (f * camera.aspect), (tall * 0.95) / f); };
+  const shoot = (x, front, m) => {
+    const lift = 1.08 - 0.66 * m, yaw = 0.62 * m + look.x * 0.09 * (1 - m), far = near * (1 - 0.56 * m); target.set(x + (front - x) * 0.8 * m, 0, 0); const up = lift + look.y * 0.04 * (1 - m); camera.position.set(target.x + Math.sin(yaw) * Math.cos(up) * far, Math.sin(up) * far, Math.cos(yaw) * Math.cos(up) * far); camera.lookAt(target); camera.setViewOffset(W, H, 0, H * (small ? 0.215 : 0.155) * (1 - m), W, H); camera.updateMatrixWorld();
+  };
+  const spot = (n) => { v.set(n * STEP - wide / 2, 0, tall / 2).project(camera); return [((v.x + 1) / 2) * W, ((1 - v.y) / 2) * H]; };
+  const frame = (dt) => {
+    const at = track.update(dt), i = Math.min(N - 1, Math.floor(at + 1e-4)), t = i === N - 1 ? 0 : M.clamp(at - i), k = 1 - Math.exp(-dt * 5); begin = Math.min(1, begin + dt / 1.9); look.x += (look.tx - look.x) * k; look.y += (look.ty - look.y) * k;
+    const m = M.still ? 0 : M.smooth(0, 0.38, t) * (1 - M.smooth(0.62, 1, t)), x = (i + M.smooth(0, 0.74, t)) * STEP, edge = i * STEP + wide / 2 + WAVE + 2; let front = edge + (STEP + 0.001) * M.smooth(0, 1, 0.12 + t * 0.88 - 0.12 * (1 - t)); if (!i && begin < 1 && t < 0.02) front = -wide / 2 - 2 + (edge + wide / 2 + 2) * M.smooth(0, 1, begin);
+    fields.forEach((f, n) => { if (f) f.mesh.visible = n >= i - 1 && n <= i + 1; }); for (const n of [i - 1, i, i + 1]) if (n >= 0 && n < N) { const f = field(n); f.mesh.visible = true; f.own.front.value = front - n * STEP; }
+    shoot(x, Math.min(front - WAVE, x + wide / 2), m);
+    // The pointer lifts what it touches, and lifted dominoes drop again a moment later.
+    if (hot && !M.still) { ray.setFromCamera(mouse, camera); if (ray.ray.intersectPlane(flat, hit)) { if (!last || Math.hypot(hit.x - last[0], hit.z - last[1]) > 0.7) { nib = (nib + 1) % 14; last = [hit.x, hit.z]; } combed[nib].set(hit.x, hit.z, 1, 1); } } combed.forEach((c, n) => { if (n !== nib || !hot) c.z *= Math.exp(-dt * 1.5); }); const r = shared.ring.value; if (r.z >= 0) { r.z += dt * 26; r.w = Math.max(0, 1 - r.z / 48); if (r.w <= 0) r.z = -1; }
+    const s = sun.shadow.camera, half = (m > 0.02 ? wide * 0.62 : wide * 0.56); sun.target.position.set(target.x, 0, 0); sun.position.set(target.x + 24, 34, -14); if (s.right !== half) { s.left = -half; s.right = half; s.top = tall * 0.9; s.bottom = -tall * 0.9; s.near = 1; s.far = 120; s.updateProjectionMatrix(); }
+    renderer.render(scene, camera);
+    caps.forEach((c, n) => { const on = Math.abs(n - at) < 0.98; if (c._v !== on) { c.style.visibility = on ? 'visible' : 'hidden'; c._v = on; } if (!on) return; c.classList.toggle('on', Math.abs(at - n) < 0.3); const [cx, cy] = spot(n), flat_ = Math.abs(at - n) < 0.0015; if (flat_) { c._x = cx; c._y = cy; } const d = n - at, u = M.smooth(0, 0.26, Math.abs(d)); c.style.transform = flat_ ? '' : `translate(${(d > 0 ? W * 1.15 : -W * 1.15) * u}px,${H * 0.1 * u}px)`; });
+  };
+  const put = (e) => { mouse.set((e.clientX / W) * 2 - 1, 1 - (e.clientY / H) * 2); look.tx = mouse.x; look.ty = mouse.y; }; canvas.addEventListener('pointermove', (e) => { put(e); hot = true; }); canvas.addEventListener('pointerleave', () => { hot = false; look.tx = look.ty = 0; }); canvas.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') hot = false; });
+  canvas.addEventListener('click', (e) => { put(e); ray.setFromCamera(mouse, camera); if (ray.ray.intersectPlane(flat, hit)) shared.ring.value.set(hit.x, hit.z, 0, 1); });
+  resize(); addEventListener('resize', resize); field(0); M.soon(scenes.map((s, i) => () => { const f = field(i), was = f.mesh.visible; f.mesh.visible = true; renderer.compile(scene, camera); f.mesh.visible = was; })); M.run($('run'), frame, (q) => { share = q; resize(); });
+};
+if (window.THREE) document.fonts.load("40px 'Rubik Mono One'", 'ABC').catch(() => {}).then(() => { try { start(); } catch { M.plain(); } }); else M.plain();
+</script>
+</body>
+</html>

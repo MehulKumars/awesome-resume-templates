@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resume</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap">
+<style>
+/* The rings of a planet, made of every letter in your resume. As you scroll, the letters you need leave their orbit,
+   fly in and typeset themselves, then go back. Spin the rings by dragging. Click to knock them loose. */
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#000;color:#fbf3e4;font:400 21px/1.42 Newsreader,'Times New Roman',serif;overflow-x:clip}
+h1,h2,p,ul{margin:0;font-weight:inherit;font-size:inherit}
+.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+#rings{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+#rings:active{cursor:grabbing}
+nav{position:absolute;z-index:3;top:0;left:0;right:0;display:flex;gap:28px;padding:20px 3.4vw;font-size:19px}
+nav a:first-child{margin-right:auto}nav a{text-decoration:none;padding:4px 0}nav a:hover{text-decoration:underline;text-underline-offset:6px}
+/* The real text is always here for reading, selecting and screen readers. While it flies, the canvas draws it instead. */
+.page{position:absolute;inset:0;padding:0 3.4vw 6vh;display:flex;flex-direction:column;justify-content:flex-end;visibility:hidden;pointer-events:none}
+.page a{pointer-events:auto}
+.page:first-child{visibility:visible}
+.page h2{font-size:min(clamp(54px,9.2vw,176px),calc(138vw/var(--n)));line-height:.86;letter-spacing:-.045em;margin-left:-.04em}
+.page .m{font-weight:600;margin:22px 0 10px}
+.page .b{width:min(46vw,680px)}
+.page ul{list-style:none;padding:0}.page li+li,.b p+p{margin-top:9px}.page b{font-weight:600}
+.name{justify-content:center;align-items:center;text-align:center;padding-bottom:0}
+.name h1{font-size:calc(min(23vw,48vh)*var(--k,1));line-height:.8;letter-spacing:-.055em;white-space:nowrap}
+.name .foot{position:absolute;left:3.4vw;right:3.4vw;bottom:5vh;display:flex;justify-content:space-between;align-items:flex-end;gap:40px;text-align:left}
+.name .m{margin:0;font-weight:400}.name .b{width:min(44vw,560px)}
+/* Headlines stay on the canvas, so the rings can pass in front of them. */
+.drawn h1,.drawn h2,.air{color:transparent}.drawn h2 a{text-decoration-color:#fbf3e4}.drawn .air a{text-decoration-color:transparent}
+a{color:inherit;text-underline-offset:4px;text-decoration-thickness:1px}
+:focus-visible{outline:2px solid;outline-offset:4px}
+@media(max-width:800px){body{font-size:18px}nav{gap:18px;font-size:17px}.page{padding:0 5vw 5vh}.page .b{width:auto}.page h2{font-size:min(15vw,calc(168vw/var(--n)))}.page .m{margin:14px 0 8px}.name h1{font-size:calc(44vw*var(--k,1));white-space:normal;line-height:.76}.name{padding-bottom:16vh}.name .foot{left:5vw;right:5vw;display:block}.name .foot .m{margin-bottom:6px}.name .b{width:auto}}
+</style>
+</head>
+<body>
+<main id="sky"><div class="stage" id="stage"><canvas id="rings" aria-hidden="true"></canvas><nav id="nav" aria-label="Main"></nav><div id="pages"></div></div></main>
+<script src="../../../resume.js"></script>
+<script src="../../../shared.js"></script>
+<script id="fly" type="x-shader">#version 300 es
+precision highp float; layout(location = 0) in vec2 c; layout(location = 1) in vec4 home; layout(location = 2) in vec4 cell; layout(location = 3) in vec4 orb; layout(location = 4) in vec4 mark;
+uniform vec2 size, lean; uniform float time, at, spin, rest, part, wave; uniform vec3 ring; uniform vec4 poke, keep; uniform float quiet; out vec2 uv; out vec4 tint;
+// home: centre and size on the page. orb: radius, angle, height, light. mark: scene, order, chance, headline.
+vec3 band(float r){ vec3 a = vec3(.56, .47, .38), b = vec3(1., .87, .66), d = vec3(.88, .63, .42), e = vec3(.72, .8, .92); return mix(mix(mix(a, b, smoothstep(1.02, 1.3, r)), d, smoothstep(1.42, 1.62, r)), e, smoothstep(1.7, 1.78, r)); }
+vec3 view(vec3 p){ float ct = cos(lean.x), st = sin(lean.x), cr = cos(lean.y), sr = sin(lean.y); p = vec3(p.x, p.y * ct - p.z * st, p.y * st + p.z * ct); p.xy = mat2(cr, sr, -sr, cr) * p.xy; return vec3(ring.xy + p.xy * ring.z / (1. - p.z * .27), p.z); }
+void main(){
+  float d = abs(at - mark.x), stag = .5, s = mark.x < -.5 ? 0. : clamp((1. - d * 2.) * (1. + stag) - stag * mix(mark.y, mark.z, .3), 0., 1.); s = s * s * s * (s * (s * 6. - 15.) + 10.);
+  // In orbit every line of text runs round its own lane, flat on the disc, and inner lanes go faster than outer ones.
+  float r = orb.x, a = orb.y + (time * .07 + spin) * pow(r, -1.5) + s * 1.1; vec2 o = c - .5; vec3 dir = vec3(cos(a), 0., sin(a)), p = dir * r;
+  float w = wave < 0. ? 0. : exp(-pow((r - .7 - wave * .9) * 5.5, 2.)) * exp(-wave * .7); p.y += w * .2; p += dir * w * .08;
+  vec3 q = view(p), k = view(p + vec3(sin(a), 0., -cos(a)) * o.x * orb.z * home.z / home.w + (vec3(0., w * 1.5, 0.) - dir) * o.y * orb.z);
+  bool here = part < .5 ? s <= 0. && q.z < 0. : part < 1.5 ? s > 0. : s <= 0. && q.z >= 0.; if (!here) { gl_Position = vec4(2., 2., 2., 1.); return; }
+  vec2 away = q.xy - poke.xy, shove = normalize(away + .001) * exp(-dot(away, away) / (poke.z * poke.z)) * poke.w * (1. - s), path = mix(q.xy, home.xy, s) + vec2(-1., 1.) * (home.yx - q.yx) * sin(3.14159 * s) * .22 * (mark.z - .4);
+  float turn = (mark.z - .5) * 5. * sin(3.14159 * s) * (1. - s), ca = cos(turn), sa = sin(turn); vec2 pos = path + shove + (k.xy - q.xy) * (1. - s) + mat2(ca, sa, -sa, ca) * (o * home.zw) * s;
+  vec2 away2 = max(abs(q.xy - keep.xy) - keep.zw, 0.); float hush = 1. - quiet * (1. - s) * (1. - smoothstep(0., 90., length(away2))) * .93;
+  hush *= 1. - .9 * smoothstep(size.y * .5 - 100., size.y * .5 - 60., q.y) * (1. - s);
+  float lit = mix(min(1., orb.w * (.62 + .6 * smoothstep(-1.7, .6, q.z))), 1., s); tint = vec4(mix(band(r), vec3(.985, .953, .894), smoothstep(0., .55, s)), lit * hush * (1. - rest * (1. - mark.w) * step(d, .5) * step(.9999, s)));
+  uv = mix(cell.xy, cell.zw, vec2(c.x, 1. - c.y)); gl_Position = vec4(pos / size * 2., 0., 1.);
+}</script>
+<script id="ink" type="x-shader">#version 300 es
+precision highp float; uniform sampler2D type; in vec2 uv; in vec4 tint; out vec4 o; void main(){ float a = texture(type, uv, -.6).r * tint.a; o = vec4(tint.rgb * a, a); }</script>
+<script>
+const M = MOTION, $ = (id) => document.getElementById(id), scenes = CV.scenes(), N = scenes.length, stage = $('stage'), canvas = $('rings'), track = M.follow($('sky'), N), first = (k) => scenes.findIndex((s) => s.kind === k);
+$('sky').style.height = `${100 + (N - 1) * 115}vh`; document.body.style.setProperty('--k', innerWidth <= 800 ? CV.fit(4.4) : Math.min(1, 9 / CV.R.name.length));
+$('nav').innerHTML = [[CV.R.name, 0], ['Projects', first('project')], ['Work', first('work')], ['Contact', N - 1]].filter(([, i]) => i >= 0).map(([t, i]) => `<a href="#sky" data-go="${i}">${CV.esc(t)}</a>`).join('');
+$('pages').innerHTML = scenes.map((s, i) => (i ? `<article class="page" style="--n:${Math.max(...s.word.split(/\s/).map((w) => w.length))}"><h2>${s.title}</h2><p class="m">${s.meta}</p><div class="b">${s.body}</div></article>` : `<header class="page name"><h1>${s.title}</h1><div class="foot"><div class="b">${s.body}</div><p class="m">${s.meta}</p></div></header>`)).join('');
+document.querySelectorAll('[data-go]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); track.go(+a.dataset.go); }));
+
+const pages = [...document.querySelectorAll('.page')], gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+if (gl) {
+  document.body.classList.add('drawn');
+  const { p, u } = M.program(gl, $('fly').textContent, $('ink').textContent), vao = gl.createVertexArray(), quad = gl.createBuffer(), data = gl.createBuffer(), tex = gl.createTexture(); let W = 0, H = 0, dpr = 1, share = 1, count = 0, rects = [];
+  // Reads where the browser put every letter, then runs the same letters round the rings, line after line.
+  const typeset = () => {
+    W = stage.clientWidth; H = stage.clientHeight; dpr = Math.min(devicePixelRatio || 1, 2); const small = W <= 800, box = stage.getBoundingClientRect(), S = small ? 2048 : 4096, sheet = document.createElement('canvas'), g = sheet.getContext('2d'); sheet.width = sheet.height = S; g.fillStyle = '#fff'; if ('fontKerning' in g) g.fontKerning = 'none'; let cx = 2, cy = 2, line = 0, seed = 91; const cells = {}, text = [], rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const cell = (ch, font, size, tall, asc) => { const key = font + ch; if (cells[key]) return cells[key]; const k = Math.min(size > 40 ? dpr : Math.max(2, dpr), 520 / tall), pad = 3 + size * k * 0.07; g.font = font.replace(/[\d.]+px/, `${size * k}px`); const w = g.measureText(ch).width, bw = Math.ceil(w + pad * 2), bh = Math.ceil(tall * k + pad * 2); if (cx + bw > S) { cx = 2; cy += line + 2; line = 0; } if (cy + bh > S) return null; g.fillText(ch, cx + pad, cy + pad + asc * k); const c = { uv: [cx / S, cy / S, (cx + bw) / S, (cy + bh) / S], w: bw / k, h: bh / k, step: w / k / size, size }; cx += bw + 2; line = Math.max(line, bh); return (cells[key] = c); };
+    rects = pages.map((page, n) => { const from = text.length, r4 = [1e5, 1e5, -1e5, -1e5], walk = document.createTreeWalker(page, NodeFilter.SHOW_TEXT); for (let node; (node = walk.nextNode()); ) { const st = getComputedStyle(node.parentElement), size = parseFloat(st.fontSize), font = `${st.fontWeight} ${size}px ${st.fontFamily}`, big = node.parentElement.closest('h1,h2') ? 1 : 0; g.font = font; const asc = g.measureText('x').fontBoundingBoxAscent; [...node.data].forEach((ch, i) => { if (!ch.trim()) { text.push(null); return; } const range = document.createRange(); range.setStart(node, i); range.setEnd(node, i + 1); const r = range.getClientRects()[0]; if (!r || !r.width) return; const c = cell(ch, font, size, r.height, asc); if (!c) return; const x = (r.left + r.right) / 2 - box.left - W / 2, y = H / 2 - (r.top + r.bottom) / 2 + box.top; if (!big || n) { r4[0] = Math.min(r4[0], x); r4[1] = Math.min(r4[1], y); r4[2] = Math.max(r4[2], x); r4[3] = Math.max(r4[3], y); } text.push({ x, y, c, n, big }); }); text.push(null); } const mine = text.slice(from).filter(Boolean); mine.forEach((l, i) => (l.o = i / mine.length)); return [(r4[0] + r4[2]) / 2, (r4[1] + r4[3]) / 2, (r4[2] - r4[0]) / 2, (r4[3] - r4[1]) / 2]; });
+    // Lanes: thin and dim on the inside, wide and bright in the middle, a dark gap, then a cool outer band.
+    const lanes = [], fat = small ? 1.55 : 1; for (let r = 1; r < 2.02; ) { const z = r < 1.16 ? 0 : r < 1.62 ? 1 : 2, h = [0.03, 0.05, 0.04][z] * fat * (0.75 + rnd() * 0.75); r += h * 0.5; if (r < 1.63 || r > 1.73) lanes.push([r, h, [0.5, 1, 0.8][z] * (0.72 + rnd() * 0.28)]); r += h * 0.42; if (rnd() < 0.12) r += h * 0.6; }
+    const order = lanes.map((_, i) => i).sort((i, j) => Math.abs(lanes[i][0] - 1.45) - Math.abs(lanes[j][0] - 1.45)), v = [], used = new Set(); let at = 0;
+    for (const i of order) { const [r, h, light] = lanes[i], round = 6.2832 * r, em = h * 0.86, row = []; let long = 0; while (long < round * 0.985) { const l = text[at % text.length], fresh = l && !used.has(l) && at < text.length; at++; if (!l) { long += em * 0.27; continue; } if (l.big && !fresh) continue; row.push([l, long + (l.c.step * em) / 2, fresh]); long += l.c.step * em; if (fresh) used.add(l); } const loose = round / long, a0 = rnd() * 6.283; for (const [l, x, fresh] of row) v.push(l.x, l.y, l.c.w, l.c.h, ...l.c.uv, r, a0 - (x * loose) / r, (l.c.h / l.c.size) * em, light, fresh ? l.n : -1, l.o, rnd(), l.big); }
+    count = v.length / 16; gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, data); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW); for (let l = 1; l < 5; l++) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 4, gl.FLOAT, false, 64, (l - 1) * 16); gl.vertexAttribDivisor(l, 1); }
+    gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, sheet); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); const sharp = gl.getExtension('EXT_texture_filter_anisotropic'); if (sharp) gl.texParameterf(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 4); resize();
+  };
+  const resize = () => { const d = dpr * share; canvas.width = W * d; canvas.height = H * d; };
+  // Where the rings hang for each scene: centre x and y, size, tilt, roll.
+  const pose = (i) => { const s = W <= 800, f = Math.min(W, H * 1.7); if (!i) return s ? [0, H * 0.12, W * 0.42, 0.62, -0.5] : [0, H * 0.06, f * 0.262, 0.4, -0.2]; const k = [[0.27, 0.13, 0.2, 0.6, 0.42], [0.3, 0.05, 0.25, 1.15, -0.5], [0.16, 0.27, 0.27, 0.36, 0.16], [0.36, 0.1, 0.24, 0.8, -0.7]][(i - 1) % 4]; return s ? [W * (k[0] - 0.2), H * 0.24, W * 0.36, k[3], k[4]] : [W * k[0], H * k[1], f * k[2], k[3], k[4]]; };
+  let spin = 0, rate = 0, drag = null, far = 0, wave = -1; const poke = { x: 1e4, y: 1e4, k: 0 }, lean = { x: 0, y: 0, tx: 0, ty: 0 };
+  const frame = (dt, time) => {
+    const at = track.update(dt), i = Math.min(N - 1, Math.floor(at)), t = M.smooth(0, 1, at - i), A = pose(i), B = pose(Math.min(N - 1, i + 1)), P = A.map((a, n) => a + (B[n] - a) * t), k = 1 - Math.exp(-dt * 5), near = Math.round(at), rest = Math.abs(at - near) < 0.004 ? 1 : 0;
+    if (drag === null) { spin += rate * dt; rate *= Math.exp(-dt * 0.9); } spin += track.speed * dt * 0.5; lean.x += (lean.tx - lean.x) * k; lean.y += (lean.ty - lean.y) * k; if (wave >= 0 && (wave += dt) > 3) wave = -1;
+    pages.forEach((pg, n) => { const now = n !== near || Math.abs(at - n) > 0.3 ? 0 : rest ? 2 : 1; if (pg._v !== now) { pg.style.visibility = now ? 'visible' : 'hidden'; pg.classList.toggle('air', now === 1); pg._v = now; } });
+    gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(p); gl.bindVertexArray(vao);
+    gl.uniform2f(u('size'), W, H); gl.uniform1f(u('time'), M.still ? 0 : time); gl.uniform1f(u('at'), at); gl.uniform1f(u('spin'), spin); gl.uniform1f(u('rest'), rest); gl.uniform3f(u('ring'), P[0], P[1], P[2]); gl.uniform2f(u('lean'), P[3] - lean.y * 0.1, P[4] + lean.x * 0.07); gl.uniform4f(u('poke'), poke.x, poke.y, Math.min(W, H) * 0.12, poke.k * Math.min(W, H) * 0.06); gl.uniform4f(u('keep'), ...rects[near]); gl.uniform1f(u('quiet'), 1 - M.smooth(0.1, 0.45, Math.abs(at - near))); gl.uniform1f(u('wave'), wave);
+    for (const part of [0, 1, 2]) { gl.uniform1f(u('part'), part); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count); } poke.k += ((poke.x < 9e3 && drag === null ? 1 : 0) - poke.k) * k;
+  };
+  const put = (e) => { poke.x = e.clientX - W / 2; poke.y = H / 2 - e.clientY; if (e.pointerType === 'mouse') { lean.tx = (e.clientX / W) * 2 - 1; lean.ty = (e.clientY / H) * 2 - 1; } };
+  canvas.addEventListener('pointermove', (e) => { put(e); if (drag !== null) { const d = (e.clientX - drag) / Math.min(W, 1100); spin -= d * 3.6; rate = rate * 0.7 - (d * 3.6) / 0.016 * 0.3; drag = e.clientX; far += Math.abs(d); } });
+  canvas.addEventListener('pointerdown', (e) => { put(e); drag = e.clientX; far = 0; if (e.pointerType === 'mouse') canvas.setPointerCapture(e.pointerId); }); canvas.addEventListener('pointerup', (e) => { if (far < 0.006) wave = 0; drag = null; if (e.pointerType !== 'mouse') poke.x = 1e4; }); canvas.addEventListener('pointercancel', () => { drag = null; poke.x = 1e4; }); canvas.addEventListener('pointerleave', () => { poke.x = 1e4; lean.tx = lean.ty = 0; });
+  Promise.all([document.fonts.load('400 40px Newsreader', 'abc'), document.fonts.load('600 40px Newsreader', 'abc')]).catch(() => {}).then(() => { typeset(); let w = innerWidth, h = innerHeight; addEventListener('resize', () => { if (innerWidth === w && Math.abs(innerHeight - h) < 120) return; w = innerWidth; h = innerHeight; typeset(); }); M.run($('sky'), frame, (q) => { share = q; resize(); }); });
+} else M.plain();
+</script>
+</body>
+</html>

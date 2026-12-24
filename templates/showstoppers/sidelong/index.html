@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resume</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Extra+Condensed:wght@900&family=Saira:wght@400;500;600&display=swap">
+<style>
+/* One sculpture that spells one word from the front and the next word from the side.
+   It is the solid you get by pushing the first word through a block one way and the second word through it the other way.
+   Scroll to turn it. Drag to spin its layers like a stack of discs. */
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:#111;font:400 18px/1.45 Saira,'Helvetica Neue',Arial,sans-serif;overflow-x:clip}
+h1,h2,p,ul{margin:0;font-weight:inherit;font-size:inherit}
+.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+#block{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+#block:active{cursor:grabbing}
+nav{position:absolute;z-index:2;top:0;left:0;right:0;display:flex;gap:26px;padding:18px 3vw;font-weight:600}
+nav a:first-child{margin-right:auto}nav a{text-decoration:none;padding:4px 0}nav a:hover{text-decoration:underline;text-underline-offset:6px}
+.cap{position:absolute;left:0;right:0;bottom:0;height:30%;padding:26px 3vw 0;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:0 24px;align-content:start;visibility:hidden;will-change:transform;pointer-events:none}
+.cap:first-child{visibility:visible}.cap a{pointer-events:auto}
+.cap h1,.cap h2{overflow-wrap:anywhere;grid-column:span 3;font-weight:600;font-size:23px;line-height:1.2}
+.cap .m{grid-column:span 3;font-size:18px}
+.cap .b{grid-column:span 6;max-width:64ch}
+.b ul{list-style:none;padding:0}.b li,.b p+p{margin-top:7px}.b b{font-weight:600}
+a{color:inherit;text-underline-offset:4px;text-decoration-thickness:1px}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+@media(max-width:800px){nav{gap:18px}body{font-size:16px}.cap{display:block;height:44%;padding:18px 5vw 0}.cap .m{margin:2px 0 8px}}
+</style>
+</head>
+<body>
+<main id="turn"><div class="stage" id="stage"><canvas id="block" aria-hidden="true"></canvas><nav id="nav" aria-label="Main"></nav><div id="caps"></div></div></main>
+<script src="../../../resume.js"></script>
+<script src="../../../shared.js"></script>
+<script id="room" type="x-shader">#version 300 es
+precision highp float; uniform vec2 size, zoom, mid; uniform float turn, tip, back, ground; uniform vec3 wallA, wallB; in vec2 uv; out vec4 o;
+void main(){
+  // Follow each pixel straight back until it meets one of the two walls or the floor.
+  vec2 p = ((uv - .5) * size - mid) / zoom; float c = cos(turn), s = sin(turn), se = sin(tip), ce = cos(tip);
+  float a = c > .0001 ? (-back - p.x * s) / c : -1e6, b = s > .0001 ? (p.x * c - back) / s : -1e6, z = max(a, b), y = (p.y + z * se) / ce;
+  vec3 wall = a > b ? wallA : wallB; float lit = a > b ? mix(1., .93, s) : mix(.93, 1., s); vec3 k = wall * lit; float edge = abs(a - b);
+  k *= 1. - .1 * exp(-edge * 1.6) * step(.0001, s) * step(.0001, c);
+  if (y < ground) { float zf = (ground * ce - p.y) / max(se, .0001); k = vec3(1.) * (1. - .1 * exp(-(zf - z) * 1.2) * smoothstep(0., .1, se)); } else k *= 1. - .1 * exp(-(y - ground) * 5.) * smoothstep(0., .1, se);
+  o = vec4(k, 1.);
+}</script>
+<script id="layers" type="x-shader">#version 300 es
+precision highp float; layout(location = 0) in vec3 at; layout(location = 1) in vec3 face; layout(location = 2) in vec4 span; layout(location = 3) in float row;
+uniform vec2 size, zoom, mid, wide; uniform float tip, rows, ground, flat_; uniform highp sampler2D twist; uniform vec3 inkA, inkB, wallA, wallB; uniform float open; out vec3 k;
+void main(){
+  float a = texelFetch(twist, ivec2(int(row), 0), 0).r, c = cos(a), s = sin(a); vec3 p = vec3(mix(span.x, span.y, at.x) - wide.x * .5, (row + at.y) / rows, mix(span.z, span.w, at.z) - wide.y * .5);
+  p.xz = vec2(p.x * c + p.z * s, -p.x * s + p.z * c); vec3 n = vec3(face.x * c + face.z * s, face.y, -face.x * s + face.z * c); vec3 light = normalize(vec3(-.42, .72, .62));
+  if (flat_ > .5) { p.xz -= light.xz * ((p.y - ground) / light.y); p.y = ground + .001; k = vec3(.8, .8, .83); }
+  else {
+    vec3 ink = abs(face.z) > .5 ? inkA : inkB; float grain = fract(sin(row * 78.233) * 43758.5453) - .5;
+    k = abs(face.y) > .5 ? vec3(.985, .975, .96) : ink * (.58 + .42 * clamp(dot(n, vec3(-.2, 0., 1.)) , 0., 1.) ) * (1. + grain * .055);
+    k *= mix(1., .82 + .18 * smoothstep(-2., 2., p.z), open); // far parts sink back a little, but only while it turns
+  }
+  float se = sin(tip), ce = cos(tip); vec2 q = vec2(p.x, p.y * ce - p.z * se) * zoom + mid; gl_Position = vec4(q / size * 2., -(p.z * ce + p.y * se) * .02 - (flat_ > .5 ? -.0004 : .0), 1.);
+}</script>
+<script>
+const M = MOTION, $ = (id) => document.getElementById(id), scenes = CV.scenes(), N = scenes.length;
+const stage = $('stage'), canvas = $('block'), track = M.follow($('turn'), N), first = (k) => scenes.findIndex((s) => s.kind === k);
+$('turn').style.height = `${100 + (N - 1) * 105}vh`;
+$('nav').innerHTML = [[CV.R.name, 0], ['Projects', first('project')], ['Work', first('work')], ['Contact', N - 1]].filter(([, i]) => i >= 0).map(([t, i]) => `<a href="#turn" data-go="${i}">${CV.esc(t)}</a>`).join('');
+$('caps').innerHTML = scenes.map((s, i) => `<article class="cap"><h${i ? 2 : 1}>${s.title}</h${i ? 2 : 1}><p class="m">${s.meta}</p><div class="b">${s.body}</div></article>`).join('');
+document.querySelectorAll('[data-go]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); track.go(+a.dataset.go); }));
+
+const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
+if (gl) {
+  // Wall, word. One pair per scene, in turn.
+  const PAIRS = [['#ffb5a3', '#8a0f35'], ['#2f43ea', '#d9ff45'], ['#0d7f66', '#ffd3ec'], ['#ffc31f', '#5517b3'], ['#005f73', '#ffb893'], ['#a9dcff', '#d11f2c'], ['#d7c4ff', '#1b1464'], ['#e9402c', '#fff1da']].map((p) => p.map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)));
+  const caps = [...document.querySelectorAll('.cap')], phone = () => innerWidth <= 800, ROWS = innerWidth <= 800 ? 96 : 150;
+  const room = M.program(gl, '#version 300 es\nlayout(location = 0) in vec3 at; out vec2 uv; void main(){ uv = at.xy; gl_Position = vec4(at.xy * 2. - 1., .9999, 1.); }', $('room').textContent), solid = M.program(gl, $('layers').textContent, '#version 300 es\nprecision highp float; in vec3 k; out vec4 o; void main(){ o = vec4(k, 1.); }');
+
+  // Cuts a word into rows, and each row into the stretches where there is ink.
+  const cut = {}, slice = (i) => {
+    if (cut[i]) return cut[i]; const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }), Q = 3, h = ROWS * Q, face = (s) => `900 ${s}px 'Saira Extra Condensed', 'Arial Narrow', Impact, sans-serif`, text = scenes[i].word.toUpperCase();
+    g.font = face(400); const cap = g.measureText('H').actualBoundingBoxAscent, s = (400 * h) / cap; g.font = face(s); const m = g.measureText(text), l = m.actualBoundingBoxLeft, w = Math.ceil(l + m.actualBoundingBoxRight); c.width = w; c.height = h; g.font = face(s); g.fillText(text, l, h);
+    const d = g.getImageData(0, 0, w, h).data, rows = []; for (let r = 0; r < ROWS; r++) { const y = (h - 1 - (r * Q + 1)) * w, runs = []; let open = -1, was = 0; for (let x = 0; x <= w; x++) { const a = x < w ? d[(y + x) * 4 + 3] / 255 : 0; if (was < 0.5 !== a < 0.5) { const e = x - 0.5 + (0.5 - was) / (a - was || 1); if (a >= 0.5) open = e; else if (open >= 0) runs.push([open / h, e / h]); } was = a; } rows.push(runs); }
+    return (cut[i] = { rows, w: w / h });
+  };
+  // Every stretch of the front word meets every stretch of the side word in a small block.
+  const cube = gl.createBuffer(); { const v = [], quad = (n, a, b, c, d) => [a, b, c, a, c, d].forEach((p) => v.push(...p, ...n)); quad([0, 0, 1], [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]); quad([0, 0, -1], [1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]); quad([1, 0, 0], [1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]); quad([-1, 0, 0], [0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]); quad([0, 1, 0], [0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]); gl.bindBuffer(gl.ARRAY_BUFFER, cube); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW); }
+  const built = {}, build = (i) => {
+    if (built[i]) return built[i]; const A = slice(i), B = slice(Math.min(N - 1, i + 1)), v = []; for (let r = 0; r < ROWS; r++) for (const [a, b] of A.rows[r]) for (const [c, d] of B.rows[r]) v.push(a, b, c, d, r);
+    const vao = gl.createVertexArray(), buf = gl.createBuffer(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, cube); for (const l of [0, 1]) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 3, gl.FLOAT, false, 24, l * 12); }
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 20, 0); gl.vertexAttribDivisor(2, 1); gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 20, 16); gl.vertexAttribDivisor(3, 1); gl.bindVertexArray(null);
+    return (built[i] = { vao, count: v.length / 5, a: A.w, b: B.w });
+  };
+  const angles = new Float32Array(ROWS * 4), twist = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, twist); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, ROWS, 1, 0, gl.RGBA, gl.FLOAT, angles); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
+
+  let W = 0, H = 0, share = 1, held = null, hush = 0; const loose = new Float32Array(ROWS), rate = new Float32Array(ROWS), look = { x: 0, y: 0, tx: 0, ty: 0 };
+  const resize = () => { const d = Math.min(devicePixelRatio || 1, 2) * share; W = stage.clientWidth; H = stage.clientHeight; canvas.width = W * d; canvas.height = H * d; };
+  const scale = (w) => { const p = phone(), x = Math.min((W * (p ? 0.9 : 0.88)) / w, H * 0.62); return [x, p ? Math.min(x * 3, H * 0.34) : Math.min(x * 2.3, H * 0.53)]; };
+  const frame = (dt) => {
+    const at = track.update(dt); let i = Math.min(N - 1, Math.floor(at + 0.03)), t = M.clamp(at - i); if (i === N - 1) t = 0; const S = build(i), base = M.smooth(0, 1, t) * Math.PI * 0.5, lead = i % 2, mid = Math.sin(t * Math.PI);
+    // The layers are joined by springs: a flick travels up and down the stack before it settles back into a word.
+    const h = Math.min(dt, 0.034) / 3; for (let q = 0; q < 3; q++) { for (let r = 0; r < ROWS; r++) { const up = r < ROWS - 1 ? loose[r + 1] : loose[r], dn = r ? loose[r - 1] : loose[r]; let f = (up + dn - 2 * loose[r]) * 2600 * (ROWS / 150) ** 2 - loose[r] * 34 - rate[r] * 3.4; if (held) { const d = (r - held.row) / ROWS, w = Math.exp(-d * d * 60); f += (held.turn - loose[r]) * 420 * w - rate[r] * 16 * w; } rate[r] += f * h; } for (let r = 0; r < ROWS; r++) loose[r] += rate[r] * h; }
+    const calm = 1 - M.smooth(0, 0.04, t) * 1; hush += ((Math.abs(track.speed) < 0.02 ? 1 : 0) - hush) * (1 - Math.exp(-dt * 6)); look.x += (look.tx - look.x) * (1 - Math.exp(-dt * 6)); look.y += (look.ty - look.y) * (1 - Math.exp(-dt * 6)); const peek = M.still ? 0 : calm * hush;
+    for (let r = 0; r < ROWS; r++) { const l = lead ? r / ROWS : 1 - r / ROWS; angles[r * 4] = M.smooth(0, 1, t * 1.6 - l * 0.6) * Math.PI * 0.5 + loose[r] + look.x * 0.13 * peek; }
+    gl.bindTexture(gl.TEXTURE_2D, twist); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, ROWS, 1, gl.RGBA, gl.FLOAT, angles);
+    const tip = mid * 0.5 + (0.03 + Math.max(0, look.y) * 0.16) * peek * Math.min(1, Math.abs(look.x) * 4), za = scale(S.a), zb = scale(S.b), e = M.smooth(0, 1, t), far = S.a + S.b, whole = Math.min((W * 0.84) / (far * 0.72), (H * 0.74) / (0.9 + far * 0.36)), m = M.smooth(0, 0.8, mid), z = [za[0] + (zb[0] - za[0]) * e, za[1] + (zb[1] - za[1]) * e].map((v, n) => v + (whole * (n ? 1.25 : 1) - v) * m), floor = H * (phone() ? 0.44 : 0.3), lift = H * (phone() ? 0.05 : 0.055), cy = (-H / 2 + floor + lift) * (1 - m) - m * z[1] * Math.cos(tip) * 0.5;
+    const A = PAIRS[i % PAIRS.length], B = PAIRS[(i + 1) % PAIRS.length], ground = -lift / z[1], back = Math.max(W / z[0] * 0.62, (S.a + S.b) * 0.5) + 0.6;
+    gl.viewport(0, 0, canvas.width, canvas.height); gl.disable(gl.DEPTH_TEST); gl.useProgram(room.p); gl.bindVertexArray(S.vao); gl.uniform2f(room.u('size'), W, H); gl.uniform2f(room.u('zoom'), ...z); gl.uniform2f(room.u('mid'), 0, cy); gl.uniform1f(room.u('turn'), base); gl.uniform1f(room.u('tip'), tip); gl.uniform1f(room.u('back'), back); gl.uniform1f(room.u('ground'), ground); gl.uniform3fv(room.u('wallA'), A[0]); gl.uniform3fv(room.u('wallB'), B[0]); gl.bindVertexArray(sheet); gl.drawArrays(gl.TRIANGLES, 0, 6);
+    gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(solid.p); gl.bindVertexArray(S.vao); gl.uniform2f(solid.u('size'), W, H); gl.uniform2f(solid.u('zoom'), ...z); gl.uniform2f(solid.u('mid'), 0, cy); gl.uniform2f(solid.u('wide'), S.a, S.b); gl.uniform1f(solid.u('tip'), tip); gl.uniform1f(solid.u('rows'), ROWS); gl.uniform1f(solid.u('ground'), ground); gl.uniform1f(solid.u('open'), M.smooth(0, 0.12, mid)); gl.uniform3fv(solid.u('inkA'), A[1]); gl.uniform3fv(solid.u('inkB'), B[1]);
+    if (tip > 0.012) { gl.uniform1f(solid.u('flat_'), 1); gl.drawArraysInstanced(gl.TRIANGLES, 24, 6, S.count); } gl.uniform1f(solid.u('flat_'), 0); gl.drawArraysInstanced(gl.TRIANGLES, 0, 30, S.count);
+    // Captions sit on the floor and clear out of the way as soon as the block starts to turn.
+    caps.forEach((c, n) => { const o = n - i - t, on = Math.abs(o) < 0.14; if (c._v !== on) { c.style.visibility = on ? 'visible' : 'hidden'; c._v = on; } if (on) { c.style.transform = o ? `translate3d(${(o * W * 3.2).toFixed(1)}px,0,0)` : ''; c.style.opacity = 1 - M.smooth(0.03, 0.13, Math.abs(o)); } });
+    stage.style.color = '#111'; $('nav').style.color = M.smooth(0, 1, t) > 0.5 ? css(B) : css(A);
+  };
+  const css = (p) => `rgb(${p[1].map((v) => Math.round(v * 255))})`, sheet = gl.createVertexArray(); { gl.bindVertexArray(sheet); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); }
+  const rowAt = (y) => { const z = scale(slice(Math.round(track.at)).w), f = H * (phone() ? 0.49 : 0.355); return M.clamp((H - f - y) / z[1], 0, 1) * (ROWS - 1); };
+  canvas.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { look.tx = (e.clientX / W) * 2 - 1; look.ty = 1 - (e.clientY / H) * 2; } if (held) held.turn = held.from + (e.clientX - held.x) * 0.0085; });
+  canvas.addEventListener('pointerdown', (e) => { const row = rowAt(e.clientY); held = { row, x: e.clientX, from: loose[Math.round(row)], turn: loose[Math.round(row)] }; if (e.pointerType === 'mouse') canvas.setPointerCapture(e.pointerId); });
+  for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, () => (held = null)); canvas.addEventListener('pointerleave', () => { look.tx = look.ty = 0; });
+  document.fonts.load("900 100px 'Saira Extra Condensed'", 'ABC').catch(() => {}).then(() => { resize(); addEventListener('resize', resize); build(0); M.soon(scenes.map((s, i) => () => build(i))); M.run($('turn'), frame, (q) => { share = q; resize(); }); });
+} else M.plain();
+</script>
+</body>
+</html>

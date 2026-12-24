@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resume</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&family=Unbounded:wght@900&display=swap">
+<style>
+/* A poster that has the next poster printed on it, which has the next one printed on it, and so on for ever.
+   Between two posters the paper is cut and wound into a spiral, the way Escher did it, so the outside runs into the inside.
+   Drag the small picture and the whole nest bends after it. */
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#ea3d1c;color:#fff;font:500 18px/1.45 Outfit,'Helvetica Neue',Arial,sans-serif;overflow-x:clip}
+h1,h2,p,ul{margin:0;font-weight:inherit;font-size:inherit}
+.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+#print{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
+nav{position:absolute;z-index:3;top:0;left:0;right:0;display:flex;gap:26px;padding:18px 3.2vh;font-weight:500}
+nav a:first-child{margin-right:auto}nav a{text-decoration:none;padding:4px 0}nav a:hover{text-decoration:underline;text-underline-offset:6px}
+.cap{position:absolute;left:5vh;bottom:5vh;width:min(100vw - 82vh,620px);will-change:transform;visibility:hidden;pointer-events:none}
+.cap:first-child{visibility:visible}.cap.on{pointer-events:auto}
+.cap h1,.cap h2{overflow-wrap:anywhere;font-weight:600;font-size:27px;line-height:1.15}
+.cap .m{font-weight:500;margin:3px 0 11px}
+.cap ul{list-style:none;padding:0}.cap li+li,.b p+p{margin-top:6px}.b b{font-weight:600}
+a{color:inherit;text-underline-offset:4px;text-decoration-thickness:1px}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+@media(max-width:800px){nav{gap:18px;padding:14px 5vw}body{font-size:15.5px;line-height:1.38}.cap{left:5vw;width:90vw;bottom:33.5vh;bottom:33.5svh}.cap h1,.cap h2{font-size:23px}.cap .m{margin-bottom:6px}}
+</style>
+</head>
+<body>
+<main id="nest"><div class="stage" id="stage"><canvas id="print" aria-hidden="true"></canvas><nav id="nav" aria-label="Main"></nav><div id="caps"></div></div></main>
+<script src="../../../resume.js"></script>
+<script src="../../../shared.js"></script>
+<script id="paper" type="x-shader">#version 300 es
+precision highp float; precision highp sampler2DArray;
+uniform vec2 size, hold, half_, mid, eye; uniform float shrink, deep, cut, heal; uniform int first, many; uniform vec3 back[16], ink[16]; uniform vec4 box; uniform sampler2DArray words; out vec4 o;
+const float PI = 3.14159265; const float AIM = 2.2;
+int wrap(int i){ return ((i % many) + many) % many; }
+float line(float x, float w, float px){ float a = abs(fract(x) - .5); return smoothstep(-px, px, a - w); }
+float motif(vec2 q, int k, float px){
+  k = k % 8; float v;
+  if (k == 0) v = line(q.x * 9., .25, px * 9.);
+  else if (k == 1) { vec2 g = fract(q * 9. + .5) - .5; v = smoothstep(px * 9., -px * 9., length(g) - .3); }
+  else if (k == 2) v = line(length(q - hold) * 9., .25, px * 9.);
+  else if (k == 3) { vec2 g = q * 8.; v = .5 + .5 * clamp(sin(g.x * PI) * sin(g.y * PI) / max(px * 24., .02), -1., 1.); }
+  else if (k == 4) v = line((q.x + q.y) * 6.5, .25, px * 9.);
+  else if (k == 5) v = line(q.y * 9. + sin(q.x * 14.) * .35, .25, px * 11.);
+  else if (k == 6) { vec2 d = q - hold; v = line(atan(d.y, d.x) * 5.0929, .25, px * 5.1 / max(length(d), .05)); }
+  else { vec2 g = abs(fract(q * 9.) - .5); v = smoothstep(px * 9., -px * 9., min(g.x, g.y) - .06); }
+  return mix(v, .5, smoothstep(.02, .09, px));
+}
+float edge(vec2 q, vec2 h){ vec2 d = abs(q) - h; return length(max(d, 0.)) + min(max(d.x, d.y), 0.); }
+vec3 poster(vec2 q, float px, int i){
+  i = wrap(i); vec3 k = back[i]; k = mix(k, k * .86, motif(q, i, px));
+  vec2 uv = (q - box.xy) / box.zw * .5 + .5; if (all(greaterThan(uv, vec2(0.))) && all(lessThan(uv, vec2(1.)))) { float lod = log2(max(px * float(textureSize(words, 0).x) / (box.z * 2.), .01)); k = mix(k, ink[i], textureLod(words, vec3(uv.x, 1. - uv.y, float(i)), lod - .3).r); }
+  // The next poster lies on this one: a shadow, then a white paper edge.
+  vec2 h = half_ * shrink; float d = edge(q - hold, h); k *= 1. - .5 * exp(-max(edge(q - hold - vec2(.012, -.022), h), 0.) * 26.);
+  k = mix(k, vec3(.99), smoothstep(px, -px, d - .0085)); return mix(vec3(.99), k, smoothstep(0., px * 1.5, min(half_.x - abs(q.x), half_.y - abs(q.y))));
+}
+void main(){
+  vec2 z = (gl_FragCoord.xy - .5 * size) / size.y - eye; float r = max(length(z), 1e-5), th = atan(-z.x * sin(AIM) + z.y * cos(AIM), z.x * cos(AIM) + z.y * sin(AIM)), lap = -log(shrink), a = cut * lap / (2. * PI), rho = log(r) - deep * lap;
+  // Escher's trick: turn once around the middle and you have also gone one poster deeper.
+  float R = rho + a * th, T = th - a * (rho + .7) + AIM; vec2 w = exp(R) * vec2(cos(T), sin(T)), q = w + mid; float px = exp(R) / r * sqrt(1. + a * a) / size.y; int level = 0;
+  for (int n = 0; n < 7; n++) { vec2 d = abs(q - hold) - half_ * shrink; if (max(d.x, d.y) > 0.) break; q = (q - hold) / shrink; px /= shrink; level++; }
+  for (int n = 0; n < 5; n++) { vec2 d = abs(q) - half_; if (max(d.x, d.y) <= 0.) break; q = q * shrink + hold; px *= shrink; level--; }
+  int i = first + level; vec3 k = poster(q, px, i); float turn = smoothstep(1.5, PI, abs(th)) * .5 * heal; if (turn > .002) k = mix(k, poster(q, px, i + (th > 0. ? 1 : -1)), turn);
+  // While it is being wound the cut stays open, with one side lying over the other.
+  float open = 4. * cut * (1. - cut), far = abs(th) > PI * .5 ? r * sin(PI - abs(th)) : 9.; if (th < 0.) k *= 1. - .55 * open * exp(-far * 22.); else k = mix(k, vec3(.99), min(1., open * 1.5) * smoothstep(.0045 + 1.5 / size.y, .0045, far));
+  k *= 1. - .35 * (1. - exp(-pow(max(0., .035 - r) * 40., 2.))); o = vec4(k, 1.);
+}</script>
+<script>
+const M = MOTION, $ = (id) => document.getElementById(id), scenes = CV.scenes().slice(0, 16), N = scenes.length, stage = $('stage'), canvas = $('print'), track = M.follow($('nest'), N), first = (k) => scenes.findIndex((s) => s.kind === k);
+$('nest').style.height = `${100 + (N - 1) * 140}vh`;
+$('nav').innerHTML = [[CV.R.name, 0], ['Projects', first('project')], ['Work', first('work')], ['Contact', N - 1]].filter(([, i]) => i >= 0).map(([t, i]) => `<a href="#nest" data-go="${i}">${CV.esc(t)}</a>`).join('');
+$('caps').innerHTML = scenes.map((s, i) => `<article class="cap"><h${i ? 2 : 1}>${s.title}</h${i ? 2 : 1}><p class="m">${s.meta}</p><div class="b">${s.body}</div></article>`).join('');
+document.querySelectorAll('[data-go]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); track.go(+a.dataset.go); }));
+
+const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+if (gl) {
+  // Paper, ink. One pair per poster, in turn.
+  const INKS = [['#ea3d1c', '#fff4e2'], ['#1f3bff', '#ffd3e6'], ['#ffc400', '#2a1163'], ['#0b6b4f', '#ffb7d3'], ['#ff9ecb', '#a5001f'], ['#35147a', '#93f2d2'], ['#8fd3ff', '#8f0d2c'], ['#f3efe6', '#1f3bff']], rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+  const { p, u } = M.program(gl, '#version 300 es\nlayout(location = 0) in vec2 at; void main(){ gl_Position = vec4(at, 0., 1.); }', $('paper').textContent), caps = [...document.querySelectorAll('.cap')], dye = (i) => INKS[i % INKS.length]; caps.forEach((c, i) => (c.style.color = dye(i)[1]));
+  gl.bindVertexArray(gl.createVertexArray()); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  // Everything is measured in screen heights, with the middle of the screen at 0, 0.
+  let W = 0, H = 0, share = 1, shrink = 0.36, home = [0, 0], box = [0, 0, 1, 1], tex = null, drag = null; const aim = { x: 0, y: 0, tx: 0, ty: 0 }, pull = { x: 0, y: 0, vx: 0, vy: 0 }, AIM = 2.2;
+  const print = () => {
+    const small = W <= 800, r = W / H; shrink = small ? 0.29 : 0.38; const e = small ? 0.026 : 0.05; home = [r / 2 - (r * shrink) / 2 - e, -0.5 + shrink / 2 + e]; const top = 0.5 - (small ? 0.075 : 0.105), bot = small ? 0.215 : home[1] + shrink / 2 + 0.055; box = [0, (top + bot) / 2, r / 2 - e, (top - bot) / 2];
+    const w = small ? 1024 : 2048, h = Math.round((w * box[3]) / box[2]), c = document.createElement('canvas'), g = c.getContext('2d'); c.width = w; c.height = h; if (tex) gl.deleteTexture(tex); tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.floor(Math.log2(Math.max(w, h))) + 1, gl.R8, w, h, N);
+    scenes.forEach((s, i) => { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = "900 200px Unbounded, 'Arial Black', sans-serif"; const lines = CV.lines(s.word, small ? 12 : 18), size = lines.map((l) => g.measureText(l)), room = h / lines.length, mw = Math.max(...size.map((m) => m.actualBoundingBoxLeft + m.actualBoundingBoxRight)), up = Math.max(...size.map((m) => m.actualBoundingBoxAscent)), down = Math.max(...size.map((m) => m.actualBoundingBoxDescent)), sx = Math.min(w / mw, (room / (up + down)) * 1.25), sy = Math.min((room * (lines.length > 1 ? 0.94 : 1)) / (up + down), sx * 2.6); lines.forEach((l, n) => { g.setTransform(sx, 0, 0, sy, 0, h - (lines.length - 1 - n) * (up + down) * sy * 1.06 - down * sy); g.fillText(l, size[n].actualBoundingBoxLeft, 0); }); const d = g.getImageData(0, 0, w, h).data, a = new Uint8Array(w * h); for (let k = 0; k < a.length; k++) a[k] = d[k * 4 + 3]; gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, w, h, 1, gl.RED, gl.UNSIGNED_BYTE, a); });
+    gl.generateMipmap(gl.TEXTURE_2D_ARRAY); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, gl.CLAMP_TO_EDGE);
+    caps.forEach((c) => { c.style.transform = ''; const b = c.getBoundingClientRect(), s = stage.getBoundingClientRect(); c._q = [(b.left + b.width / 2 - s.left - W / 2) / H, (H / 2 - (b.top + b.height / 2 - s.top)) / H]; });
+  };
+  const resize = () => { const d = Math.min(devicePixelRatio || 1, 2) * share; canvas.width = W * d; canvas.height = H * d; };
+  const lay = () => { W = stage.clientWidth; H = stage.clientHeight; print(); resize(); };
+  // Where a point of poster `n` levels down ends up on the screen, how big it is there and which way it leans.
+  const place = (q, n, hold, mid, eye, deep, cut) => { let [x, y] = q; for (let k = 0; k < n; k++) { x = x * shrink + hold[0]; y = y * shrink + hold[1]; } x -= mid[0]; y -= mid[1]; const lap = -Math.log(shrink), a = (cut * lap) / (2 * Math.PI), len = Math.hypot(x, y), R = Math.log(len) + 0.7; let T = Math.atan2(y, x) - AIM; if (T < -Math.PI) T += 2 * Math.PI; const rs = (R - a * T) / (1 + a * a), th = T + a * rs, out = Math.exp(rs - 0.7 + deep * lap); return { x: eye[0] + out * Math.cos(th + AIM), y: eye[1] + out * Math.sin(th + AIM), size: ((out / len) * shrink ** n) / Math.sqrt(1 + a * a), lean: th - T + Math.atan(a) }; };
+  const frame = (dt) => {
+    const at = track.update(dt), i = Math.min(N - 1, Math.floor(at + 1e-4)), t = i === N - 1 ? 0 : M.clamp(at - i), k = 1 - Math.exp(-dt * 6), cut = M.still ? 0 : M.smooth(0.02, 0.36, t) * (1 - M.smooth(0.64, 0.98, t)), swing = M.still ? 0 : M.smooth(0, 0.42, t) * (1 - M.smooth(0.58, 1, t)), deep = t - swing * 0.3;
+    aim.x += (aim.tx - aim.x) * k; aim.y += (aim.ty - aim.y) * k; for (let q = 0; q < 2; q++) { const h = Math.min(dt, 0.034) / 2, s = drag ? 420 : 90, d = drag ? 34 : 7; pull.vx += ((drag ? drag.x : 0) - pull.x) * s * h - pull.vx * d * h; pull.vy += ((drag ? drag.y : 0) - pull.y) * s * h - pull.vy * d * h; pull.x += pull.vx * h; pull.y += pull.vy * h; }
+    const calm = 1 - M.smooth(0, 0.2, Math.min(t, 1 - t)), hold = [home[0] + pull.x + aim.x * 0.02 * calm, home[1] + pull.y + aim.y * 0.02 * calm], mid = hold.map((v) => v / (1 - shrink)), eye = [mid[0] * (1 - swing), mid[1] * (1 - swing)];
+    gl.viewport(0, 0, canvas.width, canvas.height); gl.useProgram(p); gl.uniform2f(u('size'), canvas.width, canvas.height); gl.uniform2f(u('hold'), ...hold); gl.uniform2f(u('mid'), ...mid); gl.uniform2f(u('eye'), ...eye); gl.uniform2f(u('half_'), W / H / 2, 0.5); gl.uniform1f(u('shrink'), shrink); gl.uniform1f(u('deep'), deep); gl.uniform1f(u('cut'), cut); gl.uniform1f(u('heal'), M.smooth(0.3, 1, cut)); gl.uniform1i(u('first'), i); gl.uniform1i(u('many'), N); gl.uniform4f(u('box'), ...box); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    caps.forEach((c, n) => { const s = n - i, on = s >= 0 && s < 3 && (s || t < 0.9); if (c._v !== on) { c.style.visibility = on ? 'visible' : 'hidden'; c._v = on; } if (!on) return; const flat = !s && t < 0.0015; c.classList.toggle('on', Math.abs(at - n) < 0.3); if (flat) { c.style.transform = ''; return; } const g = place(c._q, s, hold, mid, eye, deep, cut); c.style.transform = `translate(${((g.x - c._q[0]) * H).toFixed(2)}px,${((c._q[1] - g.y) * H).toFixed(2)}px) rotate(${(-g.lean).toFixed(4)}rad) scale(${g.size.toFixed(4)})`; });
+    $('nav').style.color = dye((t > 0.5 ? i + 1 : i) % N)[1]; $('nav').style.opacity = 1 - M.smooth(0.03, 0.14, Math.min(t, 1 - t));
+  };
+  const spot = (e) => [(e.clientX - W / 2) / H, (H / 2 - e.clientY) / H], over = (e) => { const [x, y] = spot(e); return Math.abs(x - home[0] - pull.x) < (W / H) * shrink * 0.5 && Math.abs(y - home[1] - pull.y) < shrink * 0.5 && Math.abs(track.at - Math.round(track.at)) < 0.05; };
+  canvas.addEventListener('pointermove', (e) => { const [x, y] = spot(e); if (e.pointerType === 'mouse') { aim.tx = (x * 2 * H) / W; aim.ty = y * 2; } if (drag) { drag.x = drag.ox + x - drag.sx; drag.y = drag.oy + y - drag.sy; drag.far = Math.max(drag.far, Math.hypot(x - drag.sx, y - drag.sy)); } else canvas.style.cursor = over(e) ? 'grab' : ''; });
+  canvas.addEventListener('pointerdown', (e) => { if (!over(e)) return; const [x, y] = spot(e); drag = { sx: x, sy: y, ox: pull.x, oy: pull.y, x: pull.x, y: pull.y, far: 0 }; canvas.style.cursor = 'grabbing'; if (e.pointerType === 'mouse') canvas.setPointerCapture(e.pointerId); });
+  const drop = () => { if (drag && drag.far < 0.008) track.go((Math.round(track.at) + 1) % N); drag = null; canvas.style.cursor = ''; }; canvas.addEventListener('pointerup', drop); canvas.addEventListener('pointercancel', () => (drag = null)); canvas.addEventListener('pointerleave', () => { aim.tx = aim.ty = 0; });
+  gl.useProgram(p); gl.uniform3fv(u('back[0]'), Array.from({ length: 16 }, (_, i) => rgb(dye(i % N)[0])).flat()); gl.uniform3fv(u('ink[0]'), Array.from({ length: 16 }, (_, i) => rgb(dye(i % N)[1])).flat());
+  Promise.all([document.fonts.load('900 100px Unbounded', 'abc'), document.fonts.load('400 18px Outfit', 'abc')]).catch(() => {}).then(() => { lay(); let w = innerWidth, h = innerHeight; addEventListener('resize', () => { if (innerWidth === w && Math.abs(innerHeight - h) < 120) return; w = innerWidth; h = innerHeight; lay(); }); M.run($('nest'), frame, (q) => { share = q; resize(); }); });
+} else M.plain();
+</script>
+</body>
+</html>
