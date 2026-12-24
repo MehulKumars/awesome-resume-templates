@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resume</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Italiana&family=Mulish:wght@400;500;600&display=swap">
+<style>
+/* Flowers grown from a formula, petal by petal. Each project is its own species: it opens as you arrive and lets go as you leave. */
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#12100d;color:#f6e9dc;font:400 18px/1.6 Mulish,'Helvetica Neue',Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul{margin:0;font-weight:400}
+h1,h2,h3{font-family:Italiana,'Didot',serif}
+#bed{position:relative}
+.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:radial-gradient(circle at 62% 42%,var(--glow,#4a2a22),#12100d 68%);transition:--glow 1s}
+#garden{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1}
+nav{position:absolute;z-index:3;top:0;left:0;right:0;padding:20px 3.4vw;display:flex;gap:26px;font-weight:500}
+nav a:first-child{margin-right:auto}nav a{text-decoration:none;padding:4px 0}nav a:hover{text-decoration:underline;text-underline-offset:6px}
+.cap{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .5s,visibility .5s}
+.cap.on{opacity:1;visibility:visible}
+.big{position:absolute;left:3vw;right:3vw;font-size:var(--s);line-height:.82;letter-spacing:-.035em;white-space:nowrap}
+.cap .big{top:50%;transform:translateY(-54%)}
+.first .big{white-space:normal;transform:translateY(-62%)}
+@media(max-width:800px){.cap .big{font-size:calc(var(--s)*1.35)}.first .big{transform:none;font-size:calc(var(--s)*.98)}}
+.tx{position:absolute;z-index:2;left:3.4vw;bottom:5vh;width:min(35vw,470px)}
+.tx .k{font-weight:600;margin-bottom:8px}.tx p+p{margin-top:9px}
+.r{position:absolute;right:3.4vw;bottom:5vh;text-align:right;z-index:2}
+.leaf{background:#f0dfcf;color:#2a1512;padding:clamp(80px,10vw,170px) 3.4vw}
+.w{max-width:1440px;margin:auto}
+.leaf h2{font-size:clamp(60px,10.5vw,190px);line-height:.88;letter-spacing:-.035em;margin-bottom:clamp(44px,5vw,84px)}
+.job{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px 24px;padding:30px 0 40px;border-top:1px solid #2a151266}
+.job h3{grid-column:span 5;font-size:clamp(34px,3.9vw,66px);line-height:1;letter-spacing:-.02em}
+.job>p{grid-column:span 2;font-weight:600}.job>div{grid-column:span 5}.job ul{list-style:none;padding:0}.job li{margin-top:10px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:56px 5vw;padding-top:clamp(70px,8vw,130px)}
+.three h3{font-size:clamp(34px,3.2vw,54px);line-height:1;margin-bottom:20px}.three p{padding-bottom:14px}.three b{font-weight:600}
+footer{padding:clamp(90px,12vw,200px) 3.4vw}
+.mail{font-family:Italiana,serif;font-size:clamp(30px,7.6vw,144px);line-height:1;letter-spacing:-.03em;text-decoration-thickness:1px;text-underline-offset:.16em;overflow-wrap:anywhere}
+.end{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:26px}
+a{color:inherit;text-underline-offset:4px;text-decoration-thickness:1px}
+:focus-visible{outline:2px solid;outline-offset:4px}
+@media(max-width:800px){.cap .big{top:11vh;transform:none;left:4vw}.tx{left:4vw;width:92vw;bottom:3.5vh}.r{display:none}.stage{background:radial-gradient(circle at 50% 45%,var(--glow,#4a2a22),#12100d 66%)}.job>*{grid-column:1/-1!important}.three{grid-template-columns:minmax(0,1fr)}nav{gap:18px;font-size:17px}body{font-size:17px}.tx{text-shadow:0 0 14px #12100d,0 0 5px #12100d}}
+</style>
+</head>
+<body>
+<div id="bed"><div class="stage" id="stage"><div id="caps"></div><canvas id="garden" aria-hidden="true"></canvas><nav id="nav" aria-label="Main"></nav><div id="words"></div></div></div>
+<main id="main"></main>
+<script src="../../../resume.js"></script>
+<script src="../../../shared.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script id="petal-v" type="x-shader">
+attribute vec4 seat; attribute vec4 dna; // angle, ring (0 inner to 1 outer), lift, spare / four random numbers
+uniform float open, gone, time, len, wide, sharp, curl, cup, ruffle, inner, outer, base, sway; uniform vec2 breeze; uniform float leafy;
+varying vec3 n3, p3; varying vec2 st; varying float ring, luck;
+vec3 at(vec2 q){
+  float u = q.x, t = seat.y, v = q.y * mix(sqrt(1. - .55 * u * u), 1., step(.4, sharp)), late = smoothstep(t * .45 - .05, t * .45 + .6, open), l = len * mix(mix(.42, 1., t), 1., leafy) * (.9 + .2 * dna.x);
+  float w = wide * mix(mix(.5, 1., t), 1., leafy) * (.88 + .24 * dna.y) * mix(pow(sin(1.5708 * clamp(v * 1.28, 0., 1.)), .92) * (1. - .22 * v * v), pow(max(sin(3.1416 * pow(clamp(v, 0., 1.), .9)), 0.), 1.1), step(.4, sharp)) + .02 * (1. - v);
+  float a0 = mix(.02, mix(inner, outer, t), late) + (dna.z - .5) * .16 * late, k = mix(-.75, curl * mix(.5, 1.1, t), late) + (dna.w - .5) * .25; k = abs(k) < .02 ? .02 : k; float a = a0 + k * v;
+  float r = (cos(a0) - cos(a)) / k * l, y = (sin(a) - sin(a0)) / k * l; vec3 pos = vec3(u * w, y, r), nor = vec3(0., -sin(a), cos(a));
+  float bowl = cup * mix(1.9, 1., late); pos -= nor * bowl * u * u * w * (1. - .35 * v);
+  pos += nor * ruffle * (sin(u * 7. + dna.x * 40. + v * 5.) * .6 + sin(u * 13. - dna.y * 30.)) * smoothstep(.35, 1., v) * .1; pos.y += ruffle * .05 * sin(u * 9. + dna.z * 20.) * v * v;
+  pos += nor * sin(time * 1.1 + seat.x * 3. + v * 2.) * .012 * v; return pos;
+}
+mat3 turn(vec3 a, float c){ float s = sin(c), o = 1. - cos(c); c = cos(c); return mat3(o*a.x*a.x+c, o*a.x*a.y+a.z*s, o*a.x*a.z-a.y*s, o*a.x*a.y-a.z*s, o*a.y*a.y+c, o*a.y*a.z+a.x*s, o*a.x*a.z+a.y*s, o*a.y*a.z-a.x*s, o*a.z*a.z+c); }
+void main(){
+  vec2 q = position.xy, e = vec2(q.x * .97, clamp(q.y, .03, .94)); vec3 p = at(q), a = at(e + vec2(.03, 0.)) - at(e - vec2(.03, 0.)), b = at(e + vec2(0., .02)) - at(e - vec2(0., .02)); vec3 n = normalize(cross(a, b) + 1e-6);
+  float off = smoothstep(dna.x * .62 * (1.2 - seat.y * .4), dna.x * .62 * (1.2 - seat.y * .4) + .42, gone); vec3 axis = normalize(dna.yzw - .5); mat3 tumble = turn(axis, off * (3. + dna.y * 7.)); vec3 mid = at(vec2(0., .5)); p = tumble * (p - mid) + mid; n = tumble * n;
+  float c = cos(seat.x), s = sin(seat.x); mat3 yaw = mat3(c, 0., -s, 0., 1., 0., s, 0., c); p.z += base * mix(.15, 1., seat.y); p = yaw * p; n = yaw * n; p.y += seat.z;
+  float h = max(p.y + 1., 0.); p.xz += breeze * h * h * .05 * sway; p += off * vec3(3.4 + dna.z * 4.2 + sin(time * .6 + dna.x * 9.) * .3, 1.1 - 2.6 * off * dna.w + sin(off * 6. + dna.y * 9.) * .8, 2.4 * (dna.y - .25)) * (.4 + off);
+  vec4 w = modelMatrix * vec4(p, 1.); p3 = w.xyz; n3 = normalize(mat3(modelMatrix) * n); st = q; ring = seat.y; luck = dna.w; gl_Position = projectionMatrix * viewMatrix * w;
+}</script>
+<script id="petal-f" type="x-shader">
+uniform vec3 heart, body, edge, sheen; uniform float open, gone, veins, leafy, fade; varying vec3 n3, p3; varying vec2 st; varying float ring, luck;
+void main(){
+  vec3 n = normalize(n3), v = normalize(cameraPosition - p3); if (!gl_FrontFacing) n = -n; float d = st.y, u = st.x;
+  vec3 c = mix(heart, body, smoothstep(.02, .5, d)); c = mix(c, edge, smoothstep(.55, 1., d + .22 * u * u) * .85); c *= .9 + .2 * luck;
+  float vein = abs(fract(u * (5. - 2. * d) + .5) - .5); c *= 1. - veins * smoothstep(.12, .0, vein) * (1. - d) * .8; c *= 1. - veins * .35 * smoothstep(.09, 0., abs(u)) * (1. - d * .6);
+  vec3 key = normalize(vec3(-.55, .75, .62)), back = normalize(vec3(.7, .5, -.75)); float kd = dot(n, key), wrap = pow(max(0., (kd + .35) / 1.35), 1.25), thin = max(0., -dot(n, key)) * .5 + max(0., -dot(n, back)) * .55;
+  float shade = mix(1., mix(.16, 1., smoothstep(0., .62, d)), 1. - leafy * .7) * mix(mix(.62, 1., ring), 1., leafy); float rim = pow(1. - max(dot(n, v), 0.), 3.);
+  vec3 h = normalize(key + v); float spec = pow(max(dot(n, h), 0.), 26.) * .13; vec3 o = c * (wrap * 1.3 + .13) * shade + c * c * thin * 1.5 * shade + max(0., dot(n, back)) * c * .28 * shade + sheen * rim * .42 * shade + spec;
+  o = o / (1. + o * .22); gl_FragColor = vec4(pow(max(o, 0.), vec3(1. / 2.2)), 1.);
+}</script>
+<script>
+const { R, esc, href, years, mail, longest } = CV;
+const $ = (id) => document.getElementById(id);
+const link = (item) => (item.url ? `<a href="${href(item.url)}">${esc(item.name)}</a>` : esc(item.name));
+const stopsText = [{ name: R.name }, ...R.projects];
+const scale = (word, parts) => `min(${(parts ? (longest > 8 ? 112 : 158) : 128) / Math.max(4, parts ? longest : word.length)}vw,${parts ? 36 : 40}vh)`;
+$('nav').innerHTML = `<a href="#bed">${esc(R.name)}</a>${R.work.length ? '<a href="#work">Work</a>' : ''}<a href="#contact">Contact</a>`;
+// The big names sit behind the flowers, everything meant for reading sits in front.
+$('caps').innerHTML = `<div class="cap first on"><h1 class="big" style="--s:${scale(R.name, 1)}">${R.name.split(/\s+/).map(esc).join('<br>')}</h1></div>${R.projects.map((p) => `<div class="cap"><h2 class="big" style="--s:${scale(p.name)}">${esc(p.name)}</h2></div>`).join('')}`;
+$('words').innerHTML = `<div class="cap w0 on" style="z-index:2;pointer-events:none"><div class="tx" style="pointer-events:auto"><p>${esc(R.summary)}</p></div><p class="r">${esc(R.role)}<br>${esc(R.location)}</p></div>${R.projects.map((p) => `<div class="cap" style="z-index:2;pointer-events:none"><div class="tx" style="pointer-events:auto"><p class="k">${link(p)}, ${esc(p.kind)}</p><p>${esc(p.text)}</p></div><p class="r">${p.stack.map(esc).join('<br>')}</p></div>`).join('')}`;
+$('bed').style.height = `${100 + R.projects.length * 150 + 40}vh`;
+$('main').innerHTML = `<section class="leaf" id="work"><div class="w">${R.work.length ? `<h2>Work</h2>${R.work.map((j) => `<article class="job"><h3>${esc(j.company)}</h3><p>${esc(j.role)}<br>${years(j)}</p><div><p>${esc(j.summary)}</p><ul>${j.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul></div></article>`).join('')}` : ''}
+  <div class="three">${R.openSource.length ? `<div><h3>Open source</h3>${R.openSource.map((o) => `<p><b>${link(o)}</b><br>${esc(o.text)}</p>`).join('')}</div>` : ''}
+  ${R.skills.length ? `<div><h3>Skills</h3>${R.skills.map((s) => `<p><b>${esc(s.group)}</b><br>${esc(s.items.join(', '))}</p>`).join('')}</div>` : ''}
+  ${R.education.length ? `<div><h3>Education</h3>${R.education.map((e) => `<p><b>${esc(e.course)}</b><br>${esc(e.school)}<br>${years(e)}</p>`).join('')}</div>` : ''}</div></div></section>
+<footer id="contact"><a class="mail" href="${mail}">${esc(R.email)}</a><div class="end">${R.links.map((l) => `<a href="${href(l.url)}">${esc(l.label)}</a>`).join('')}</div></footer>`;
+
+if (window.THREE) {
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, renderer = new THREE.WebGLRenderer({ canvas: $('garden'), antialias: true, alpha: true }); renderer.setClearColor(0, 0);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(26, 1, 0.1, 100), C = (h) => new THREE.Color(h).convertSRGBToLinear();
+  // Four species. They repeat if there are more projects.
+  const SPECIES = [
+    { name: 'peony', count: 118, len: 1.55, wide: 0.62, sharp: 0, curl: -0.95, cup: 0.42, ruffle: 0.75, inner: 0.16, outer: 1.62, base: 0.2, heart: '#c2182f', body: '#ff6a5e', edge: '#ffd9c4', sheen: '#ffb9a0', veins: 0.12, eye: null, glow: '#5a2a24', lift: 0.34 },
+    { name: 'anemone', count: 17, len: 1.95, wide: 0.86, sharp: 0.05, curl: -0.38, cup: 0.3, ruffle: 0.5, inner: 0.85, outer: 1.42, base: 0.16, heart: '#1c1440', body: '#5b62e6', edge: '#cfd4ff', sheen: '#aeb8ff', veins: 0.34, eye: '#0c0a16', dust: '#241c3d', glow: '#23285c', lift: 0.05 },
+    { name: 'dahlia', count: 210, len: 1.72, wide: 0.24, sharp: 0.75, curl: -0.42, cup: 1.25, ruffle: 0.04, inner: 0.1, outer: 1.98, base: 0.34, heart: '#5c0a2a', body: '#e01f5a', edge: '#ffb03a', sheen: '#ff8a7a', veins: 0.14, eye: null, glow: '#5a1730', lift: 0.62 },
+    { name: 'poppy', count: 9, len: 2.05, wide: 1.32, sharp: 0, curl: -0.72, cup: 0.36, ruffle: 1.15, inner: 0.72, outer: 1.22, base: 0.1, heart: '#f3c21d', body: '#fff0d8', edge: '#ffffff', sheen: '#fff4dc', veins: 0.2, eye: '#8fa33a', dust: '#f0b31c', glow: '#54441f', lift: 0.02 },
+  ];
+  const sheet = (nu, nv) => { const g = new THREE.InstancedBufferGeometry(), p = [], ix = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) p.push((i / nu) * 2 - 1, j / nv, 0); for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + nu + 1; ix.push(a, a + 1, b, b, a + 1, b + 1); } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); return g; };
+  const grow = (s, n) => {
+    let r = n * 7919 + 13; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647), group = new THREE.Group(); const make = (sp, count, seats, leafy) => { const g = sheet(leafy ? 8 : 16, leafy ? 14 : 22), seat = [], dna = []; for (let i = 0; i < count; i++) { seat.push(...seats(i)); dna.push(rnd(), rnd(), rnd(), rnd()); } g.setAttribute('seat', new THREE.InstancedBufferAttribute(new Float32Array(seat), 4)); g.setAttribute('dna', new THREE.InstancedBufferAttribute(new Float32Array(dna), 4)); g.instanceCount = count; const u = {}; for (const k of ['len', 'wide', 'sharp', 'curl', 'cup', 'ruffle', 'inner', 'outer', 'base', 'veins']) u[k] = { value: sp[k] }; for (const k of ['heart', 'body', 'edge', 'sheen']) u[k] = { value: C(sp[k]) }; Object.assign(u, { open: { value: 0 }, gone: { value: 0 }, time: { value: 0 }, sway: { value: 1 }, breeze: { value: new THREE.Vector2() }, leafy: { value: leafy ? 1 : 0 }, fade: { value: 1 } }); const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: u, vertexShader: $('petal-v').textContent, fragmentShader: $('petal-f').textContent })); m.frustumCulled = false; group.add(m); return u; };
+    const petals = make(s, s.count, (i) => { const t = s.count > 1 ? i / (s.count - 1) : 1; return [i * 2.39996 + rnd() * 0.12, Math.pow(t, 0.72), (1 - t) * s.lift, 0]; }, false);
+    const green = { len: 2.3, wide: 0.5, sharp: 0.7, curl: 1.1, cup: 0.3, ruffle: 0.25, inner: 0.6, outer: 0.8, base: 0.03, veins: 0.55, heart: '#1c3a1c', body: '#3f6b2e', edge: '#7a9a45', sheen: '#a9c98a' }; const leaves = make(green, 5, (i) => [i * 2.2 + 0.6, 1, -1.5 - i * 0.62, 0], true);
+    const calyx = make({ ...green, len: 0.75, wide: 0.24, inner: 1.5, outer: 1.75, curl: -0.5, cup: 0.4 }, 6, (i) => [(i / 6) * 6.283, 1, -0.1, 0], true);
+    const curve = new THREE.CatmullRomCurve3([[0, 0.02, 0], [0.03, -1.4, 0], [-0.12, -3.2, 0.05], [0.12, -6.5, 0]].map((p) => new THREE.Vector3(...p))), stem = new THREE.Mesh(new THREE.TubeGeometry(curve, 40, 0.075, 12), new THREE.MeshStandardMaterial({ color: '#5b7d3a', roughness: 0.75 })); group.add(stem);
+    let eye = null; if (s.eye) { eye = new THREE.Group(); const o = new THREE.Object3D(), ball = new THREE.Mesh(new THREE.SphereGeometry(0.3, 32, 20).scale(1, 0.72, 1), new THREE.MeshStandardMaterial({ color: s.eye, roughness: 0.62 })); ball.position.y = 0.2; eye.add(ball); const n = 170, dots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.034, 8, 6), new THREE.MeshStandardMaterial({ color: s.dust, roughness: 0.55 }), n), threads = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.007, 0.007, 1, 5).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ color: s.dust, roughness: 0.8 }), n), up = new THREE.Vector3(0, 1, 0); for (let i = 0; i < n; i++) { const a = i * 2.39996, q = 0.36 + 0.34 * Math.sqrt(i / n) + rnd() * 0.05, y = 0.34 - (i / n) * 0.12 + rnd() * 0.1, tip = new THREE.Vector3(Math.cos(a) * q, y, Math.sin(a) * q); o.position.copy(tip); o.scale.setScalar(0.8 + rnd() * 0.6); o.quaternion.identity(); o.updateMatrix(); dots.setMatrixAt(i, o.matrix); const from = new THREE.Vector3(Math.cos(a) * 0.12, 0.05, Math.sin(a) * 0.12), d = tip.clone().sub(from); o.position.copy(from); o.scale.set(1, d.length(), 1); o.quaternion.setFromUnitVectors(up, d.normalize()); o.updateMatrix(); threads.setMatrixAt(i, o.matrix); } eye.add(dots, threads); group.add(eye); }
+    scene.add(group); return { group, petals, leaves, calyx, eye, s };
+  };
+  scene.add(new THREE.HemisphereLight(0xffe8d4, 0x2a1a18, 0.55)); const key = new THREE.DirectionalLight(0xfff0e0, 1.1); key.position.set(-5, 7, 6); scene.add(key); const rim = new THREE.DirectionalLight(0xffc9a8, 0.5); rim.position.set(6, 4, -7); scene.add(rim);
+  const plants = stopsText.map((s, i) => grow(SPECIES[i % 4], i + 1)), back = [...$('caps').children], front = [...$('words').children]; let W = 0, H = 0, at = 0, begin = still ? 1 : 0, mx = 0, my = 0, ax = 0, ay = 0, bx = 0, by = 0, shown = -1; const breeze = new THREE.Vector2();
+  const layout = () => { W = $('stage').clientWidth; H = $('stage').clientHeight; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(W, H, false); camera.aspect = W / H; const phone = W < 800; camera.position.set(0, 0, phone ? 17 : 10.4); camera.updateProjectionMatrix(); const half = Math.tan((13 * Math.PI) / 180) * camera.position.z; plants.forEach((p) => p.group.position.set(phone ? 0.05 : half * camera.aspect * 0.42, phone ? -0.8 : -0.12, 0)); };
+  const clamp = (x) => Math.min(1, Math.max(0, x)), smooth = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
+  const frame = (dt, time) => {
+    const r = $('bed').getBoundingClientRect(), goal = Math.min(plants.length - 1 + 0.26, Math.max(0, -r.top / innerHeight / 1.5)); at += (goal - at) * (still ? 1 : 1 - Math.exp(-dt * 4.5)); begin = Math.min(1, begin + dt / 2.6); const k = still ? 1 : 1 - Math.exp(-dt * 3.5); mx += (ax - mx) * k; my += (ay - my) * k; bx += (0 - bx) * k * 0.6; by += (0 - by) * k * 0.6; breeze.set(Math.sin(time * 0.7) * 0.25 + bx, Math.cos(time * 0.55) * 0.18 + by);
+    const near = Math.round(Math.min(at, plants.length - 1)); if (near !== shown) { shown = near; back.forEach((c, i) => c.classList.toggle('on', i === near)); front.forEach((c, i) => c.classList.toggle('on', i === near)); $('stage').style.setProperty('--glow', plants[near].s.glow); }
+    plants.forEach((p, i) => { const d = at - i, seen = d > -0.72 && d < 0.95; p.group.visible = seen; if (!seen) return; const up = i ? smooth((d + 0.68) / 0.62) : smooth(begin); const open = i ? smooth((d + 0.5) / 0.52) : smooth(begin * 1.05 - 0.05), gone = clamp((d - 0.08) / 0.8);
+      for (const u of [p.petals, p.leaves, p.calyx]) { u.open.value = open; u.time.value = time; u.breeze.value = breeze; } p.leaves.open.value = p.calyx.open.value = 1; p.petals.gone.value = i === plants.length - 1 ? gone * 0.5 : gone; const y0 = W < 800 ? -0.8 : -0.12; p.group.position.y = y0 - (1 - up) * 5.2 - smooth((d - 0.42) / 0.45) * 5.4; if (p.eye) p.eye.scale.setScalar(0.25 + 0.75 * smooth((open - 0.35) / 0.65));
+      p.group.rotation.set((i % 4 === 3 || i % 4 === 1 ? 0.98 : 0.78) + my * 0.16, time * 0.045 + i, -0.16 - mx * 0.14, 'ZXY'); });
+    renderer.render(scene, camera);
+  };
+  let on = false, last = 0; const loop = (t) => { if (!on) return; frame(Math.min(0.06, (t - last) / 1000 || 0.016), t / 1000); last = t; requestAnimationFrame(loop); };
+  $('stage').addEventListener('pointermove', (e) => { const x = (e.clientX / W) * 2 - 1, y = (e.clientY / H) * 2 - 1; bx = Math.max(-3, Math.min(3, bx + (x - ax) * 5)); by = Math.max(-3, Math.min(3, by + (y - ay) * 5)); ax = x; ay = y; });
+  layout(); addEventListener('resize', () => { layout(); if (still) frame(1, 2); }); if (still) { frame(1, 2); addEventListener('scroll', () => frame(1, 2), { passive: true }); } else new IntersectionObserver(([e]) => { const was = on; on = e.isIntersecting; if (on && !was) requestAnimationFrame(loop); }).observe($('bed'));
+}
+</script>
+</body>
+</html>

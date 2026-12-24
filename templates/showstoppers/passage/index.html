@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resume</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap">
+<style>
+/* A house of coloured walls, sun and still water. Every job and project is a room, and scrolling walks you through. */
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#8fc3e0;color:#fff;font:400 19px/1.5 Jost,'Century Gothic',Futura,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul{margin:0;font-weight:500}
+#house{position:relative}
+.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block}
+nav{position:absolute;z-index:3;top:0;left:0;right:0;padding:20px 3.4vw;display:flex;gap:26px;font-weight:500}
+nav a:first-child{margin-right:auto}nav a{text-decoration:none;padding:4px 0}nav a:hover{text-decoration:underline;text-underline-offset:6px}
+.cap{position:absolute;opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
+.cap.on{opacity:1;visibility:visible}
+.room{left:55vw;top:50%;transform:translateY(-56%);width:min(30vw,480px)}
+.room h2{font-size:clamp(38px,4.3vw,76px);line-height:.98;letter-spacing:-.035em}
+.room .k{font-size:21px;margin:10px 0 18px}
+.room p,.room li{font-weight:400}.room ul{list-style:none;padding:0}.room li,.room p+p{margin-top:10px}
+.first{left:3.4vw;right:3.4vw;bottom:4.5vh;display:flex;justify-content:space-between;align-items:end;gap:40px}
+.first p{max-width:46ch;font-weight:500}
+.sea{left:3.4vw;right:3.4vw;bottom:6vh}
+.mail{font-size:clamp(28px,7vw,134px);line-height:1;letter-spacing:-.055em;font-weight:500;text-decoration-thickness:.035em;text-underline-offset:.14em;overflow-wrap:anywhere}
+.end{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:18px;font-weight:500}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.plan{background:#d8326f;padding:clamp(80px,9vw,150px) 3.4vw}
+.three{max-width:1400px;margin:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:60px 5vw}
+.three h3{font-size:clamp(34px,3.7vw,62px);line-height:1;letter-spacing:-.04em;margin-bottom:22px}
+.three p{font-weight:400;padding-bottom:16px}.three b{font-weight:600}
+a{color:inherit;text-underline-offset:4px;text-decoration-thickness:1px}
+:focus-visible{outline:2px solid;outline-offset:4px}
+@media(max-width:800px){.room{left:0;right:0;width:auto;top:auto;bottom:0;transform:none;background:var(--wall,#333);padding:22px 4.5vw 28px}.room.on{opacity:.995}.mail{font-size:9.6vw}.first{display:block}.first p+p{margin-top:10px}.three{grid-template-columns:minmax(0,1fr)}nav{gap:18px;font-size:17px}body{font-size:17px}}
+</style>
+</head>
+<body>
+<div class="plan" id="more"></div>
+<div id="house"><div class="stage" id="stage"><canvas id="view" aria-hidden="true"></canvas><nav id="nav" aria-label="Main"></nav><div id="caps"></div></div></div>
+<script src="../../../resume.js"></script>
+<script src="../../../shared.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const { R, esc, href, years, mail } = CV;
+const $ = (id) => document.getElementById(id);
+const link = (item) => (item.url ? `<a href="${href(item.url)}">${esc(item.name)}</a>` : esc(item.name));
+const rooms = [
+  ...R.work.map((j) => ({ word: j.company, html: `<h2>${esc(j.company)}</h2><p class="k">${esc(j.role)}<br>${years(j)}</p><p>${esc(j.summary)}</p><ul>${j.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` })),
+  ...R.projects.map((p) => ({ word: p.name, html: `<h2>${link(p)}</h2><p class="k">${esc(p.kind)}</p><p>${esc(p.text)}</p><p>${esc(p.stack.join(', '))}</p>` })),
+];
+$('nav').innerHTML = `<a href="#house">${esc(R.name)}</a>${R.skills.length ? '<a href="#more">Skills</a>' : ''}<a href="${mail}">Email</a>`;
+$('caps').innerHTML = `<div class="cap first on"><h1>${esc(R.name)}</h1><p>${esc(R.summary)}</p><p>${esc(R.role)}<br>${esc(R.location)}</p></div>${rooms.map((r) => `<article class="cap room">${r.html}</article>`).join('')}<div class="cap sea" id="contact"><a class="mail" href="${mail}">${esc(R.email)}</a><div class="end">${R.links.map((l) => `<a href="${href(l.url)}">${esc(l.label)}</a>`).join('')}</div></div>`;
+$('house').style.height = `${100 + (rooms.length + 1) * 120}vh`; document.body.append($('more'));
+$('more').innerHTML = `<div class="three">
+  ${R.skills.length ? `<div><h3>Skills</h3>${R.skills.map((s) => `<p><b>${esc(s.group)}</b><br>${esc(s.items.join(', '))}</p>`).join('')}</div>` : ''}
+  ${R.openSource.length ? `<div><h3>Open source</h3>${R.openSource.map((o) => `<p><b>${link(o)}</b><br>${esc(o.text)}</p>`).join('')}</div>` : ''}
+  ${R.education.length ? `<div><h3>Education</h3>${R.education.map((e) => `<p><b>${esc(e.course)}</b><br>${esc(e.school)}<br>${years(e)}</p>`).join('')}</div>` : ''}</div>`;
+
+if (window.THREE) {
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true });
+  renderer.outputEncoding = THREE.sRGBEncoding; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(46, 1, 0.1, 400), lin = (h) => new THREE.Color(h).convertSRGBToLinear();
+  const L = 12, HW = 5.6, WH = 6.4; // room length, half width, wall height
+
+  // Hand-trowelled plaster: one small texture shared by every wall.
+  const skin = document.createElement('canvas'); skin.width = skin.height = 256; { const g = skin.getContext('2d'); g.fillStyle = '#e9e9e9'; g.fillRect(0, 0, 256, 256); let s = 9; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647); for (let i = 0; i < 900; i++) { const v = r() > 0.5 ? 255 : 205; g.strokeStyle = `rgba(${v},${v},${v},${0.02 + r() * 0.055})`; g.lineWidth = 2 + r() * 16; g.beginPath(); const x = r() * 256, y = r() * 256, a = r() * 6.3, l = 12 + r() * 40; for (const [ox, oy] of [[0, 0], [256, 0], [0, 256], [-256, 0], [0, -256]]) { g.moveTo(x + ox, y + oy); g.quadraticCurveTo(x + ox + Math.cos(a) * l, y + oy + Math.sin(a) * l, x + ox + Math.cos(a + 0.8) * l * 1.6, y + oy + Math.sin(a + 0.8) * l * 1.6); } g.stroke(); } }
+  const plaster = new THREE.CanvasTexture(skin); plaster.wrapS = plaster.wrapT = THREE.RepeatWrapping; plaster.encoding = THREE.sRGBEncoding; plaster.anisotropy = 8;
+  const mats = {}, paint = (hex) => (mats[hex] = mats[hex] || new THREE.MeshStandardMaterial({ color: lin(hex), roughness: 0.94, map: plaster, bumpMap: plaster, bumpScale: 0.006 }));
+  const box = (x0, x1, y0, y1, z0, z1, hex) => {
+    const w = x1 - x0, h = y1 - y0, d = z1 - z0; if (w <= 0 || h <= 0 || d <= 0) return; const geo = new THREE.BoxGeometry(w, h, d), uv = geo.attributes.uv, n = geo.attributes.normal, p = geo.attributes.position;
+    for (let i = 0; i < uv.count; i++) { const X = p.getX(i) + (x0 + x1) / 2, Y = p.getY(i) + (y0 + y1) / 2, Z = p.getZ(i) + (z0 + z1) / 2; Math.abs(n.getX(i)) > 0.5 ? uv.setXY(i, Z / 5, Y / 5) : Math.abs(n.getY(i)) > 0.5 ? uv.setXY(i, X / 5, Z / 5) : uv.setXY(i, X / 5, Y / 5); }
+    const m = new THREE.Mesh(geo, paint(hex)); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); m.castShadow = m.receiveShadow = true; scene.add(m); return m;
+  };
+  // Left wall, end wall, right wall, floor.
+  const HUES = [
+    { l: '#f0a02c', e: '#c22a5e', r: '#e4e0d2', f: '#b0683f' }, { l: '#2a3fb0', e: '#e2562a', r: '#ef8a9f', f: '#a4543a' }, { l: '#d8326f', e: '#27429f', r: '#f2c13d', f: '#8d4a3d' },
+    { l: '#e9e2d0', e: '#7f4a9c', r: '#d9482b', f: '#b87a55' }, { l: '#b3262e', e: '#0f6f74', r: '#f3a93b', f: '#9c5136' }, { l: '#3a63c9', e: '#d4447c', r: '#efe6d6', f: '#a75f41' },
+  ];
+  // The way through each end wall: left edge, right edge, height.
+  const DOORS = [[-3.3, -1.1, 4.7], [-3.6, -0.7, 2.9], [-3.1, -1.5, 5.6], [-3.7, -0.8, 3.6], [-3.2, -1.2, 4.9]], door = (i) => DOORS[i % 5];
+  const POOL = -0.14, pools = [], N = rooms.length;
+  const slab = (x0, x1, z0, z1, hex, hole) => { if (!hole) return box(x0, x1, -0.6, 0, z0, z1, hex); const [a, b, c, d] = hole; box(x0, a, -0.6, 0, z0, z1, hex); box(b, x1, -0.6, 0, z0, z1, hex); box(a, b, -0.6, 0, z0, c, hex); box(a, b, -0.6, 0, d, z1, hex); pools.push(hole); };
+  const wallWith = (z, [a, b, h], hex, x0 = -HW, x1 = HW, top = WH) => { box(x0, a, 0, top, z - 0.35, z + 0.35, hex); box(b, x1, 0, top, z - 0.35, z + 0.35, hex); box(a, b, h, top, z - 0.35, z + 0.35, hex); };
+
+  // Forecourt: one enormous wall, a long pool and a tree.
+  wallWith(0, door(0), '#d8326f', -26, 26, 9.5); slab(-40, 40, 0, 46, '#c98a62', [-3.6, 7.6, 4.2, 19]); box(9.6, 10.3, 0, 7.2, 0.35, 15, '#f0a02c'); box(-26, -11.4, 0, 3.1, 7, 7.7, '#efe6d6'); box(-0.4, 5.4, 0, 0.45, 1.2, 1.9, '#efe6d6');
+  rooms.forEach((r, i) => {
+    const z0 = -i * L, z1 = z0 - L, c = HUES[i % 6], kind = i % 4, next = i < N - 1 ? door(i + 1) : [-4.2, 1.2, 5.2];
+    box(-HW - 0.7, -HW, 0, WH, z1, z0, c.l);
+    if (kind === 1) { for (let k = 0; k < 4; k++) box(HW, HW + 0.7, 0, WH, z0 - 0.4 - k * 3 - 1.7, z0 - 0.4 - k * 3, c.r); box(HW, HW + 0.7, 5.4, WH, z1, z0, c.r); box(HW, HW + 0.7, 0, WH, z1, z1 + 0.9, c.r); } else box(HW, HW + 0.7, 0, WH - (kind === 2 ? 2.4 : 0), z1, z0, c.r);
+    wallWith(z1, next, c.e); slab(-HW - 0.7, HW + 0.7, z1, z0, c.f, kind === 2 ? [-4.9, 0.4, z1 + 1.5, z1 + 7.8] : null);
+    if (kind === 0) { box(-HW, HW, WH, WH + 0.4, z1, z0 - 7.6, c.r); box(2.6, HW, WH, WH + 0.4, z0 - 7.6, z0, c.r); }
+    if (kind === 1) { for (let k = 0; k < 15; k++) box(-HW, HW, WH, WH + 0.5, z0 - 0.5 - k * 0.8 - 0.22, z0 - 0.5 - k * 0.8, c.e); }
+    if (kind === 2) { box(-HW, -HW + 3.8, 2.3, 2.62, z1 + 2.4, z1 + 3.6, c.e); }
+    if (kind === 3) { box(-HW, HW, WH, WH + 0.4, z1, z1 + 4.4, c.l); for (let k = 0; k < 7; k++) box(-HW, -HW + 1.7, 0, 0.36 * (k + 1), z0 - 2.4 - k * 0.62 - 0.62, z0 - 2.4 - k * 0.62, c.e); box(-HW, -HW + 1.7, 0, 2.52, z1 + 0.35, z0 - 6.74, c.e); }
+    if (kind === 1) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.85, 48, 32), paint(HUES[(i + 3) % 6].l)); s.position.set(-3.9, 0.85, z1 + 2.6); s.castShadow = s.receiveShadow = true; scene.add(s); }
+  });
+  // Out to sea.
+  const zs = -N * L; box(-HW - 0.7, HW + 0.7, -0.6, 0, zs - 7, zs, '#e4b48a'); box(-9, -HW, 0, 1.1, zs - 7, zs, '#efe6d6'); box(HW, 9, 0, 1.1, zs - 7, zs, '#efe6d6'); pools.push([-160, 160, zs - 340, zs - 7]);
+
+  // A bare tree, for its shadow as much as for itself.
+  const twig = [], leaf = []; { let s = 77; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647); const grow = (p, d, len, w, n) => { const q = p.clone().addScaledVector(d, len); twig.push([p, q, w]); if (n > 4) { for (let k = 0; k < 7; k++) leaf.push([q.x + (r() - 0.5) * 0.7, q.y + (r() - 0.5) * 0.6, q.z + (r() - 0.5) * 0.7, r() * 6.3]); return; } const m = n < 2 ? 3 : 2 + (r() > 0.6 ? 1 : 0); for (let k = 0; k < m; k++) grow(q, d.clone().add(new THREE.Vector3(r() - 0.5, r() * 0.35, r() - 0.5).multiplyScalar(1.45)).normalize(), len * (0.68 + r() * 0.18), w * 0.62, n + 1); }; grow(new THREE.Vector3(8.4, 0, 2.5), new THREE.Vector3(0.1, 1, 0.06).normalize(), 2.1, 0.17, 0); }
+  { const o = new THREE.Object3D(), up = new THREE.Vector3(0, 1, 0), t = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.62, 1, 1, 7).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ color: lin('#5a3b30'), roughness: 1 }), twig.length); twig.forEach(([a, b, w], i) => { const d = b.clone().sub(a); o.position.copy(a); o.scale.set(w, d.length() * 1.03, w); o.quaternion.setFromUnitVectors(up, d.normalize()); o.updateMatrix(); t.setMatrixAt(i, o.matrix); }); t.castShadow = true; scene.add(t);
+    const f = new THREE.InstancedMesh(new THREE.CircleGeometry(0.11, 6), new THREE.MeshStandardMaterial({ color: lin('#7a3fa8'), side: THREE.DoubleSide, roughness: 0.9 }), leaf.length); leaf.forEach(([x, y, z, a], i) => { o.position.set(x, y, z); o.rotation.set(a, a * 2.3, a * 1.7); o.scale.setScalar(0.7 + (i % 5) * 0.15); o.updateMatrix(); f.setMatrixAt(i, o.matrix); }); f.castShadow = f.receiveShadow = true; scene.add(f); }
+
+  // Names painted on the plaster.
+  const lettering = (word, w, h, colour) => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 2048; c.height = Math.round((2048 * h) / w); const lines = word.split(/\s+/), fit = (ls) => { g.font = '500 100px Jost, Futura, sans-serif'; return Math.min((2048 * 0.98) / Math.max(...ls.map((l) => g.measureText(l).width)) * 100, c.height / (ls.length * 0.86 + 0.2)); }; const ls = fit([word]) > fit(lines) ? [word] : lines, s = fit(ls); g.font = `500 ${s}px Jost, Futura, sans-serif`; g.fillStyle = '#fff'; ls.forEach((l, i) => g.fillText(l, 0, s * (0.78 + i * 0.86) + (c.height - s * (ls.length * 0.86 + 0.2)) )); const t = new THREE.CanvasTexture(c); t.anisotropy = renderer.capabilities.getMaxAnisotropy(); const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ color: lin(colour), alphaMap: t, transparent: true, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2 })); t.format = THREE.RGBAFormat; m.material.alphaMap = null; m.material.map = t; m.receiveShadow = true; scene.add(m); return m; };
+  const signs = () => { const n = lettering(R.name, 8.2, 6.2, '#ffe9d8'); n.position.set(3.75, 5.15, 0.362); };
+
+  const sun = new THREE.DirectionalLight(0xffeccd, 0.98); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.02; Object.assign(sun.shadow.camera, { left: -21, right: 21, top: 21, bottom: -21, near: 1, far: 110 }); const SUN = new THREE.Vector3(17, 21, 15);
+  const air = new THREE.HemisphereLight(0xbfdcff, 0xf0a585, 0.92), bounce = new THREE.PointLight(0xffffff, 0.75, 17, 1.2); scene.add(sun, sun.target, air, bounce);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { a: { value: new THREE.Color('#2f7fd0') }, b: { value: new THREE.Color('#d8ecf0') } }, vertexShader: 'varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec3 p; uniform vec3 a, b; void main(){ float h = clamp(normalize(p).y, 0., 1.); gl_FragColor = vec4(mix(b, a, pow(h, .55)), 1.); }' })); scene.add(dome);
+
+  // Still water: the scene drawn again from under the surface, gently disturbed.
+  const mirror = new THREE.PerspectiveCamera(), mirrorMap = new THREE.WebGLRenderTarget(512, 512, { encoding: THREE.sRGBEncoding }), over = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0.12);
+  const water = new THREE.ShaderMaterial({ uniforms: { m: { value: mirrorMap.texture }, k: { value: new THREE.Matrix4() }, t: { value: 0 }, deep: { value: new THREE.Color('#12606e') } }, vertexShader: 'uniform mat4 k; varying vec4 q; varying vec3 w; void main(){ w = (modelMatrix * vec4(position, 1.)).xyz; q = k * vec4(w, 1.); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }', fragmentShader: `uniform sampler2D m; uniform float t; uniform vec3 deep; varying vec4 q; varying vec3 w;
+    void main(){ float far = smoothstep(10., 70., distance(w, cameraPosition)); vec2 r = vec2(sin(w.x * 2.3 + w.z * 1.1 + t) + .6 * sin(w.z * 4.7 - t * 1.3), sin(w.z * 3.1 - w.x * 1.7 + t * .8) + .5 * sin(w.x * 6.1 + t * 1.6)); vec2 u = q.xy / q.w + r * mix(.0028, .0012, far) * vec2(1., 1.8); vec3 c = texture2D(m, u).rgb; vec3 v = normalize(cameraPosition - w); float f = .3 + .7 * pow(1. - max(v.y, 0.), 2.4); gl_FragColor = vec4(mix(deep, c, f) + .018 * r.x, 1.); }` });
+  pools.forEach(([a, b, c, d]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(b - a, d - c).rotateX(-Math.PI / 2), water); m.position.set((a + b) / 2, POOL, (c + d) / 2); m.userData.water = true; scene.add(m); });
+  const surfaces = scene.children.filter((m) => m.userData.water), flip = new THREE.Vector3();
+  const reflect = () => {
+    const y = 2 * POOL; mirror.projectionMatrix.copy(camera.projectionMatrix); mirror.position.set(camera.position.x, y - camera.position.y, camera.position.z); camera.getWorldDirection(flip); flip.y *= -1; mirror.up.set(0, -1, 0); mirror.lookAt(flip.add(mirror.position)); mirror.updateMatrixWorld(); mirror.matrixWorldInverse.copy(mirror.matrixWorld).invert();
+    // With "up" turned over the picture comes out mirrored left to right, so the lookup turns it back.
+    water.uniforms.k.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(mirror.projectionMatrix).multiply(mirror.matrixWorldInverse);
+    surfaces.forEach((s) => (s.visible = false)); renderer.clippingPlanes = [over]; renderer.setRenderTarget(mirrorMap); renderer.clear(); renderer.render(scene, mirror); renderer.setRenderTarget(null); renderer.clippingPlanes = []; surfaces.forEach((s) => (s.visible = true));
+  };
+
+  const caps = [...document.querySelectorAll('.cap')]; caps.forEach((c, i) => c.style.setProperty('--wall', HUES[(i + 5) % 6].e)); caps[0].querySelector('h1').className = 'sr';
+  const mid = (d) => (d[0] + d[1]) / 2; let W = 0, H = 0, at = 0, mx = 0, my = 0, ax = 0, ay = 0, stops = [];
+  const layout = () => {
+    W = $('stage').clientWidth; H = $('stage').clientHeight; const phone = W < 800; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, phone ? 1.75 : 1.8)); renderer.setSize(W, H, false); mirrorMap.setSize(Math.round(W * 0.6), Math.round(H * 0.6)); camera.aspect = W / H; camera.fov = phone ? 58 : 46; camera.updateProjectionMatrix();
+    stops = [{ p: phone ? [2.6, 1.75, 24] : [1.9, 1.9, 19.5], t: phone ? [2.6, 3.4, 0] : [2.3, 3.5, 0] }, ...rooms.map((r, i) => { const z = -i * L; return { p: phone ? [-0.9, 1.7, z - 0.7] : [0.7, 1.7, z - 0.5], t: phone ? [-2.7, 1.5, z - L] : [0.05, 2.35, z - L] }; }), { p: [-1.5, 1.8, zs + 1.4], t: [-1.5, 2.1, zs - 40] }];
+  };
+  const A = new THREE.Vector3(), B = new THREE.Vector3(), T = new THREE.Vector3(), mix = (a, b, t) => a + (b - a) * t;
+  const frame = (dt, time) => {
+    const r = $('house').getBoundingClientRect(), span = r.height - innerHeight || 1, goal = Math.min(1, Math.max(0, -r.top / span)) * (stops.length - 1); at += (goal - at) * (still ? 1 : 1 - Math.exp(-dt * 5)); const i = Math.min(stops.length - 2, Math.floor(at)); let t = Math.min(1, Math.max(0, (at - i - 0.14) / 0.72)); t = t * t * (3 - 2 * t);
+    // Walk through the middle of the doorway between one stop and the next.
+    const a = stops[i], b = stops[i + 1], gate = i < N ? mid(door(i)) : -1.5, zg = -i * L, z = mix(a.p[2], b.p[2], t), w = i === 0 ? Math.exp(-(((z - zg) / 3.4) ** 2)) : Math.exp(-(((z - zg) / 2.6) ** 2)); let x = mix(a.p[0], b.p[0], t); x = mix(x, gate, Math.min(1, w * 1.08) * (t > 0 && t < 1 ? Math.min(1, Math.min(t, 1 - t) * 9) : 0));
+    mx += (ax - mx) * (still ? 1 : 1 - Math.exp(-dt * 4)); my += (ay - my) * (still ? 1 : 1 - Math.exp(-dt * 4)); const bob = still ? 0 : Math.sin(z * 1.7) * 0.035 * Math.min(1, Math.min(t, 1 - t) * 6);
+    A.set(x + mx * 0.35, mix(a.p[1], b.p[1], t) - my * 0.16 + bob, z); T.set(mix(a.t[0], b.t[0], t), mix(a.t[1], b.t[1], t), mix(a.t[2], b.t[2], t)); if (t > 0 && t < 1) { const near = Math.min(t, 1 - t) * 3; B.set(gate, 2.1, z - 12); T.lerp(B, Math.min(1, near) * 0.75); } camera.position.copy(A); camera.lookAt(T.x + mx * 0.9, T.y - my * 0.4, T.z); if (W < 800) { const inside = Math.min(1, Math.max(0, i + t)) * (1 - Math.max(0, at - N)); camera.setViewOffset(W, H, 0, H * 0.21 * Math.max(0, inside), W, H); }
+    const rm = Math.max(0, Math.min(N - 1, Math.round(-z / L - 0.2))); bounce.position.set(-1, 3.2, Math.min(4, z - 6)); bounce.color.copy(lin(z > 3 ? '#ff9ab8' : HUES[rm % 6].e)).lerp(new THREE.Color(1, 1, 1), 0.25); sun.target.position.set(0, 0, z - 9); sun.position.copy(sun.target.position).addScaledVector(SUN, 1.6); dome.position.copy(camera.position);
+    const on = t > 0.84 ? i + 1 : t < 0.16 ? i : -1; caps.forEach((c, n) => c.classList.toggle('on', n === on)); water.uniforms.t.value = time; camera.updateMatrixWorld(); reflect(); renderer.render(scene, camera);
+  };
+  let on = false, last = 0; const loop = (t) => { if (!on) return; frame(Math.min(0.06, (t - last) / 1000 || 0.016), t / 1000); last = t; requestAnimationFrame(loop); };
+  $('stage').addEventListener('pointermove', (e) => { ax = (e.clientX / W) * 2 - 1; ay = (e.clientY / H) * 2 - 1; });
+  document.fonts.load('500 100px Jost', R.name).catch(() => {}).then(() => { signs(); layout(); addEventListener('resize', () => { layout(); if (still) frame(1, 0); }); if (still) { frame(1, 0); addEventListener('scroll', () => frame(1, 0), { passive: true }); return; } new IntersectionObserver(([e]) => { const was = on; on = e.isIntersecting; if (on && !was) requestAnimationFrame(loop); }).observe($('house')); });
+}
+</script>
+</body>
+</html>

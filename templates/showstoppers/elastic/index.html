@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resume</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600&display=swap">
+<style>
+/* The whole resume is always on screen. Scrolling decides which line gets the room. Black, white and one typeface. */
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:#000;font:500 18px/1.42 Archivo,Helvetica,Arial,sans-serif;overflow-x:clip}
+h1,h2,p,ul{margin:0;font-weight:inherit;font-size:inherit}
+.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;cursor:ns-resize}
+#wall{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
+.note{position:absolute;left:0;right:0;top:0;padding:0 1.4vw;color:#fff;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:0 20px;opacity:0;visibility:hidden;will-change:transform}
+.note.on{opacity:1;visibility:visible;transition:opacity .25s .12s}
+.note h1,.note h2{grid-column:span 3;font-weight:600}
+.note .a{grid-column:span 4;max-width:42ch}
+.note .b{grid-column:span 5;max-width:58ch}
+.note ul{list-style:none;padding:0}.note li+li,.note p+p{margin-top:8px}
+.note a.mail{font-weight:600}
+a{color:inherit;text-underline-offset:3px}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+@media(max-width:800px){body{font-size:16px}.note{display:block;padding:0 12px}.note>*+*{margin-top:9px}}
+</style>
+</head>
+<body>
+<main id="main"><div class="stage" id="stage"><canvas id="wall" aria-hidden="true"></canvas><div id="notes"></div></div></main>
+<script src="../../../resume.js"></script>
+<script src="../../../shared.js"></script>
+<script>
+const { R, esc, href, years, mail } = CV;
+const $ = (id) => document.getElementById(id);
+const more = (url) => (url ? `<p><a href="${href(url)}">Visit</a></p>` : '');
+// One row per entry. `size` is how much room the row asks for when it is not in focus.
+const rows = [
+  { word: R.name, size: 2.6, html: `<h1>${esc(R.name)}</h1><p class="a">${esc(R.role)}<br>${esc(R.location)}</p><p class="b">${esc(R.summary)}</p>` },
+  ...R.work.map((j) => ({ word: j.company, size: 1, html: `<h2>${esc(j.role)}, ${esc(j.company)}<br>${years(j)}</h2><p class="a">${esc(j.summary)}</p><ul class="b">${j.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` })),
+  ...R.projects.map((p) => ({ word: p.name, size: 1, html: `<h2>${esc(p.name)}<br>${esc(p.kind)}</h2><div class="a"><p>${esc(p.stack.join(', '))}</p>${more(p.url)}</div><p class="b">${esc(p.text)}</p>` })),
+  R.openSource.length && { word: 'Open source', size: 0.8, html: `<h2>Open source</h2>${R.openSource.slice(0, 4).map((o, i) => `<div class="${i % 2 ? 'b' : 'a'}"><p><a href="${href(o.url)}">${esc(o.name)}</a></p><p>${esc(o.text)}</p></div>`).join('')}` },
+  R.skills.length && { word: 'Skills', size: 0.8, html: `<h2>Skills</h2><div class="a">${R.skills.slice(0, 2).map((s) => `<p>${esc(s.group)}: ${esc(s.items.join(', '))}</p>`).join('')}</div><div class="b">${R.skills.slice(2).map((s) => `<p>${esc(s.group)}: ${esc(s.items.join(', '))}</p>`).join('')}</div>` },
+  R.education.length && { word: 'Education', size: 0.8, html: `<h2>Education</h2><div class="b">${R.education.map((e) => `<p>${esc(e.course)}<br>${esc(e.school)}, ${years(e)}</p>`).join('')}</div>` },
+  { word: 'Hire me', size: 1.3, html: `<h2>Contact</h2><p class="a"><a class="mail" href="${mail}">${esc(R.email)}</a></p><p class="b">${R.links.map((l) => `<a href="${href(l.url)}">${esc(l.label)}</a>`).join(' &nbsp; ')}</p>` },
+].filter(Boolean);
+$('notes').innerHTML = rows.map((r) => `<section class="note">${r.html}</section>`).join('');
+const notes = [...document.querySelectorAll('.note')], stage = $('stage'), canvas = $('wall'), g = canvas.getContext('2d');
+$('main').style.height = `${100 + (rows.length - 1) * 62}vh`;
+
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W = 0, H = 0, dpr = 1, glyphs = {}, speed = 0, lastY = scrollY, at = 0, active = -1;
+const mouse = { x: -1e4, y: -1e4, sx: -1e4, sy: -1e4, on: 0 };
+const spring = rows.map(() => ({ h: 0, v: 0, ink: 0 }));
+
+// Exact edges of every capital, so letters touch the top and bottom of their row.
+const measure = () => {
+  g.setTransform(1, 0, 0, 1, 0, 0); g.font = '400px Anton, Impact, sans-serif'; g.textBaseline = 'alphabetic'; glyphs = {};
+  for (const ch of new Set(rows.map((r) => r.word.toUpperCase()).join(''))) { const m = g.measureText(ch); glyphs[ch] = { l: -m.actualBoundingBoxLeft, w: m.actualBoundingBoxRight + m.actualBoundingBoxLeft, up: m.actualBoundingBoxAscent, h: m.actualBoundingBoxAscent + m.actualBoundingBoxDescent }; }
+  const cap = glyphs[Object.keys(glyphs).find((c) => /[HIEMT]/.test(c))] || { up: 346, h: 346 };
+  for (const ch in glyphs) { const e = glyphs[ch]; if (ch === ' ') { e.w = 70; e.gap = true; } if (e.h < cap.h * 0.8 || e.h > cap.h * 1.12) { e.up = cap.up; e.h = cap.h; } }
+};
+const size = () => { dpr = Math.min(devicePixelRatio || 1, 2); W = stage.clientWidth; H = stage.clientHeight; canvas.width = W * dpr; canvas.height = H * dpr; measure(); };
+
+const frame = (dt) => {
+  const room = document.documentElement.scrollHeight - innerHeight, goal = room > 0 ? (scrollY / room) * (rows.length - 1) : 0;
+  at += (goal - at) * (still ? 1 : 1 - Math.exp(-dt * 9)); speed += ((scrollY - lastY) / Math.max(dt, 0.008) / 1000 - speed) * 0.14; lastY = scrollY;
+  const k = still ? 1 : 1 - Math.exp(-dt * 10); if (mouse.sx < -5000) { mouse.sx = mouse.x; mouse.sy = mouse.y; } mouse.sx += (mouse.x - mouse.sx) * k; mouse.sy += (mouse.y - mouse.sy) * k;
+  const focus = Math.round(goal), phone = W < 800, noteH = (notes[focus].scrollHeight || 90) + (phone ? 26 : 34);
+  if (focus !== active) { notes.forEach((n, i) => n.classList.toggle('on', i === focus)); active = focus; }
+
+  // Share out the height: the row in focus gets most of it, near rows get a little more than far ones.
+  let y = 0; const hover = [];
+  for (let i = 0; i < rows.length; i++) { hover[i] = mouse.on && mouse.sy > y && mouse.sy < y + spring[i].h ? 1 : 0; y += spring[i].h; }
+  const want = rows.map((r, i) => r.size * (0.42 + 0.9 * Math.exp(-Math.abs(i - at) * 1.1)) + hover[i] * 0.9);
+  const open = Math.min(H * 0.74, Math.max(H * 0.5, noteH + H * 0.3)), rest = H - open, sum = want.reduce((s, v, i) => s + (i === focus ? 0 : v), 0) || 1;
+  rows.forEach((r, i) => { const s = spring[i], t = i === focus ? open : (want[i] / sum) * rest; if (still) s.h = t; else { s.v += (t - s.h) * 150 * dt; s.v *= Math.exp(-dt * 15); s.h = Math.max(0, s.h + s.v * dt); } s.ink += ((i === focus ? 1 : 0) - s.ink) * (still ? 1 : 1 - Math.exp(-dt * 14)); });
+  const total = spring.reduce((s, r) => s + r.h, 0) || 1, fit = still || total > H * 0.5 ? H / total : 1;
+
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); y = 0;
+  const lean = Math.max(-0.35, Math.min(0.35, speed * 0.05));
+  rows.forEach((r, i) => {
+    const s = spring[i], h = s.h * fit, ink = s.ink, back = Math.round(255 * (1 - ink)), pad = Math.min(phone ? 8 : 14, h * 0.07 + 1.2), foot = ink * noteH;
+    g.fillStyle = `rgb(${back},${back},${back})`; g.fillRect(0, y - 0.5, W, h + 1);
+    if (ink < 0.5 && i) { g.fillStyle = '#000'; g.fillRect(0, y - 0.6, W, 1.2); }
+    const th = h - pad * 2 - foot; 
+    if (th > 0.8) {
+      const word = [...r.word.toUpperCase()], gap = phone ? 2.5 : 4.5, near = mouse.on ? Math.exp(-(((mouse.sy - (y + h / 2)) / (h * 0.75 + 40)) ** 2)) : 0;
+      // Widths flow towards the cursor, like dough under a thumb. Without a cursor a slow swell passes through.
+      let x = 0; const base = word.reduce((t, c) => t + glyphs[c].w, 0); const weights = word.map((c) => { const mid = ((x + glyphs[c].w / 2) / base) * W; x += glyphs[c].w; const pull = Math.exp(-(((mouse.sx - mid) / (W * 0.13)) ** 2)) * near * 2.3, swell = still ? 0 : (0.16 + 0.24 * ink) * Math.sin(mid * 0.005 - clock * 0.9 + i * 1.7); return glyphs[c].w * (1 + pull + swell); });
+      const side = phone ? 10 : W * 0.014, avail = W - side * 2 - gap * (word.length - 1), all = weights.reduce((a, b) => a + b, 0); x = side; g.fillStyle = `rgb(${255 - back},${255 - back},${255 - back})`;
+      word.forEach((c, n) => { const m = glyphs[c], w = (weights[n] / all) * avail; if (!m.gap) { const bend = lean * (n / word.length - 0.5) * th * 0.5; const sy = Math.max(0.0001, (th - Math.abs(bend) * 0.5) / m.h), sx = w / m.w; g.setTransform(dpr * sx, 0, 0, dpr * sy, dpr * (x - m.l * sx), dpr * (y + pad + m.up * sy + Math.max(0, bend) * 0.5)); g.fillText(c, 0, 0); } x += w + gap; });
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    if (i === focus) notes[i].style.transform = `translateY(${y + h - noteH + (phone ? 8 : 6)}px)`;
+    y += h;
+  });
+};
+let last = 0, clock = 0; const loop = (t) => { const dt = Math.min(0.033, (t - last) / 1000 || 0.016); last = t; clock += dt; frame(dt); if (!still) requestAnimationFrame(loop); };
+addEventListener('pointermove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.on = e.pointerType === 'mouse' || e.buttons ? 1 : 0; });
+document.documentElement.addEventListener('pointerleave', () => (mouse.on = 0));
+canvas.addEventListener('click', (e) => { let y = 0; const i = spring.findIndex((s) => (y += s.h) > e.clientY); const room = document.documentElement.scrollHeight - innerHeight; if (i >= 0) scrollTo({ top: (room * i) / (rows.length - 1), behavior: still ? 'auto' : 'smooth' }); });
+document.fonts.load('400px Anton', 'ABC').catch(() => {}).then(() => { size(); addEventListener('resize', () => { size(); if (still) frame(1); }); if (still) addEventListener('scroll', () => frame(1), { passive: true }); requestAnimationFrame(loop); });
+</script>
+</body>
+</html>

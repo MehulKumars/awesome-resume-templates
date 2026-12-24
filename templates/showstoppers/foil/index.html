@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resume</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;800;900&family=Nunito:wght@900&display=swap">
+<style>
+/* Foil balloons, inflated from real letterforms and tied to strings. Bump them, or scroll to let them go. */
+:root{--air:#ffd21f;--ink:#221500}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--air);color:var(--ink);font:500 18px/1.5 Figtree,'Helvetica Neue',Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul{margin:0;font-weight:inherit}
+#party{position:relative}
+.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;cursor:grab}
+#foil{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
+nav{position:absolute;z-index:3;top:0;left:0;right:0;padding:20px 3.4vw;display:flex;gap:26px;font-weight:600}
+nav a:first-child{margin-right:auto}nav a{text-decoration:none;padding:4px 0}nav a:hover{text-decoration:underline;text-underline-offset:5px}
+.cap{position:absolute;left:3.4vw;right:3.4vw;bottom:4.5vh;display:flex;justify-content:space-between;align-items:end;gap:40px;opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s;pointer-events:none}
+.cap.on{opacity:1;visibility:visible}.cap a{pointer-events:auto}
+.cap .m{max-width:50ch;font-size:clamp(18px,1.5vw,23px);line-height:1.38}.cap .m b{font-weight:800}
+.cap p+p{flex:none;text-align:right}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.floor{background:#0b3bd6;color:#fff;padding:clamp(80px,10vw,170px) 3.4vw}
+.w{max-width:1480px;margin:auto}
+.floor h2{font-weight:900;font-size:clamp(64px,12.5vw,230px);line-height:.8;letter-spacing:-.065em;margin:0 0 clamp(50px,6vw,100px) -.04em}
+.jobs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:60px 40px}
+.jobs h3{font-weight:900;font-size:clamp(34px,3.6vw,62px);line-height:.95;letter-spacing:-.05em}
+.jobs .k{font-weight:800;margin:14px 0 18px;color:#ffd21f}.jobs ul{list-style:none;padding:0}.jobs li{margin-top:12px}
+.pale{background:#ffc3dd;color:#3a0420}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:56px 5vw}
+.three h3{font-weight:900;font-size:clamp(32px,3.2vw,54px);line-height:1;letter-spacing:-.05em;margin-bottom:20px}.three p{padding-bottom:14px}.three b{font-weight:800}
+.red{background:#e8331c}
+.mail{font-weight:900;font-size:clamp(28px,7.6vw,142px);line-height:.95;letter-spacing:-.065em;text-decoration-thickness:.05em;text-underline-offset:.12em;overflow-wrap:anywhere}
+.end{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:26px;font-weight:600}
+a{color:inherit;text-underline-offset:4px}
+:focus-visible{outline:3px solid;outline-offset:4px}
+@media(max-width:800px){.cap{display:block;bottom:3.5vh}.cap p+p{text-align:left;margin-top:10px}.three{grid-template-columns:minmax(0,1fr)}nav{gap:18px}}
+@media(prefers-reduced-motion:reduce){.cap{transition:none}}
+</style>
+</head>
+<body>
+<div id="party"><div class="stage" id="stage"><canvas id="foil" aria-hidden="true"></canvas><nav id="nav" aria-label="Main"></nav><div id="caps"></div></div></div>
+<main id="main"></main>
+<script src="../../../resume.js"></script>
+<script src="../../../shared.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const { R, esc, href, years, mail } = CV;
+const $ = (id) => document.getElementById(id);
+const link = (item) => (item.url ? `<a href="${href(item.url)}">${esc(item.name)}</a>` : esc(item.name));
+$('nav').innerHTML = `<a href="#party">${esc(R.name)}</a>${R.work.length ? '<a href="#work">Work</a>' : ''}<a href="#contact">Contact</a>`;
+$('caps').innerHTML = `<div class="cap on"><h1>${esc(R.name)}</h1><p class="m">${esc(R.summary)}</p><p>${esc(R.role)}<br>${esc(R.location)}</p></div>${R.projects.map((p) => `<article class="cap"><p class="m"><b>${link(p)}, ${esc(p.kind)}.</b> ${esc(p.text)}</p><p>${p.stack.map(esc).join('<br>')}</p></article>`).join('')}`;
+$('party').style.height = `${100 + R.projects.length * 130}vh`;
+$('main').innerHTML = `${R.work.length ? `<section class="floor" id="work"><div class="w"><h2>Work</h2><div class="jobs">${R.work.map((j) => `<article><h3>${esc(j.company)}</h3><p class="k">${esc(j.role)}, ${years(j)}</p><p>${esc(j.summary)}</p><ul>${j.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul></article>`).join('')}</div></div></section>` : ''}
+<section class="floor pale"><div class="w three">
+  ${R.openSource.length ? `<div><h3>Open source</h3>${R.openSource.map((o) => `<p><b>${link(o)}</b><br>${esc(o.text)}</p>`).join('')}</div>` : ''}
+  ${R.skills.length ? `<div><h3>Skills</h3>${R.skills.map((s) => `<p><b>${esc(s.group)}</b><br>${esc(s.items.join(', '))}</p>`).join('')}</div>` : ''}
+  ${R.education.length ? `<div><h3>Education</h3>${R.education.map((e) => `<p><b>${esc(e.course)}</b><br>${esc(e.school)}<br>${years(e)}</p>`).join('')}</div>` : ''}</div></section>
+<footer class="floor red" id="contact"><div class="w"><a class="mail" href="${mail}">${esc(R.email)}</a><div class="end">${R.links.map((l) => `<a href="${href(l.url)}">${esc(l.label)}</a>`).join('')}</div></div></footer>`;
+
+if (window.THREE) {
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, lin = (h) => new THREE.Color(h).convertSRGBToLinear();
+  const renderer = new THREE.WebGLRenderer({ canvas: $('foil'), antialias: true }); renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.VSMShadowMap;
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(24, 1, 1, 120); camera.position.z = 30;
+  // Backdrop, foil and text for each word. They repeat after four.
+  const SETS = [{ air: '#ffd21f', foil: '#ff4fa3', ink: '#221500' }, { air: '#ff5f97', foil: '#ffe27a', ink: '#3a0420' }, { air: '#12b5a5', foil: '#ff5a3c', ink: '#01241f' }, { air: '#b9d2ff', foil: '#2f6bff', ink: '#061a4d' }];
+
+  // A photo studio for the foil to reflect: big soft lights, dark gaps between them, and the colour of the room.
+  const pm = new THREE.PMREMGenerator(renderer), studio = (air) => { const s = new THREE.Scene(), put = (color, power, w, h, x, y, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: lin(color).multiplyScalar(power), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); }; const c = lin(air); s.add(new THREE.Mesh(new THREE.SphereGeometry(30, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { c: { value: c } }, vertexShader: 'varying vec3 p; void main(){ p = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec3 p; uniform vec3 c; void main(){ float up = smoothstep(-.7, .75, p.y); vec3 o = mix(c * .2, c * 1.05, up); o *= mix(.16, 1., smoothstep(.0, .5, abs(p.y + .08))); gl_FragColor = vec4(o, 1.);\n#include <encodings_fragment>\n}' }))); put('#ffffff', 7, 9, 13, -11, 9, 9); put('#ffffff', 5, 3, 16, 14, 2, 8); put('#ffffff', 4, 16, 3.4, 2, 16, 3); put('#ffffff', 1.6, 14, 1.2, 0, -13, 8); put('#111111', 1, 5, 14, 5, 1, 17); put('#0a0a0a', 1, 7, 9, -18, -2, -2); return pm.fromScene(s, 0.012).texture; };
+  const looks = SETS.map((s) => new THREE.MeshPhysicalMaterial({ color: lin(s.foil), metalness: 1, roughness: 0.1, clearcoat: 0.6, clearcoatRoughness: 0.03, envMap: studio(s.air), envMapIntensity: 1.12 }));
+
+  /* ---------- blowing up a letter ---------- */
+  const G = 96, shapes = {}, edt = (f, n) => { // exact squared distance transform, one row at a time
+    const d = new Float64Array(n), v = new Int16Array(n), z = new Float64Array(n + 1); let k = 0; v[0] = 0; z[0] = -1e20; z[1] = 1e20; for (let q = 1; q < n; q++) { let s; do { const r = v[k]; s = (f[q] + q * q - f[r] - r * r) / (2 * q - 2 * r); } while (s <= z[k] && --k > -1); k++; v[k] = q; z[k] = s; z[k + 1] = 1e20; } k = 0; for (let q = 0; q < n; q++) { while (z[k + 1] < q) k++; const r = v[k]; d[q] = (q - r) * (q - r) + f[r]; } return d; };
+  const distance = (inside, n) => { const f = new Float64Array(n * n); for (let i = 0; i < n * n; i++) f[i] = inside[i] ? 1e9 : 0; for (let x = 0; x < n; x++) { const col = new Float64Array(n); for (let y = 0; y < n; y++) col[y] = f[y * n + x]; const o = edt(col, n); for (let y = 0; y < n; y++) f[y * n + x] = o[y]; } for (let y = 0; y < n; y++) f.set(edt(f.subarray(y * n, y * n + n).slice(), n), y * n); return f; };
+  const balloon = (ch) => {
+    if (shapes[ch]) return shapes[ch]; const Q = 5, n = G * Q, c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = n; const px = n * 0.86; g.font = `900 ${px}px Nunito, 'Arial Rounded MT Bold', sans-serif`; g.textAlign = 'center'; const m = g.measureText(ch), wide = Math.min(1, (n * 0.94) / (m.width || 1)); g.setTransform(wide, 0, 0, wide, n / 2, n * 0.5); g.lineJoin = 'round'; g.lineWidth = px * 0.012; g.fillText(ch, 0, px * 0.355); g.strokeText(ch, 0, px * 0.355);
+    const data = g.getImageData(0, 0, n, n).data, on = new Uint8Array(n * n), off = new Uint8Array(n * n); for (let i = 0; i < n * n; i++) { on[i] = data[i * 4 + 3] > 127 ? 1 : 0; off[i] = 1 - on[i]; } const din = distance(on, n), dout = distance(off, n), sd = new Float32Array(G * G); let top = G, bot = 0, lft = G, rgt = 0;
+    for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) { const i = (y * Q + 2) * n + x * Q + 2; const s = (Math.sqrt(din[i]) - Math.sqrt(dout[i])) / Q; sd[y * G + x] = s; if (s > 0) { top = Math.min(top, y); bot = Math.max(bot, y); lft = Math.min(lft, x); rgt = Math.max(rgt, x); } }
+    // Rounding the outline a little keeps the seam smooth.
+    for (let k = 0; k < 5; k++) { const o = sd.slice(); for (let y = 1; y < G - 1; y++) for (let x = 1; x < G - 1; x++) { const i = y * G + x; sd[i] = o[i] * 0.4 + (o[i - 1] + o[i + 1] + o[i - G] + o[i + G]) * 0.15; } }
+    // Air pressure: a membrane pinned at the seam and pushed evenly from inside.
+    let u = new Float32Array(G * G); for (let k = 0; k < 520; k++) for (let y = 1; y < G - 1; y++) for (let x = 1 + ((y + k) & 1); x < G - 1; x += 2) { const i = y * G + x; if (sd[i] > 0.2) { const r = (u[i - 1] + u[i + 1] + u[i - G] + u[i + G]) / 4 + 0.25; u[i] += (r - u[i]) * 1.75; } }
+    const P = [], I = [], id = new Int32Array(G * G).fill(-1), unit = 1 / G, at = (x, y) => sd[Math.max(0, Math.min(G - 1, y)) * G + Math.max(0, Math.min(G - 1, x))];
+    const add = (side) => { id.fill(-1); const first = P.length / 3; for (let y = 1; y < G - 1; y++) for (let x = 1; x < G - 1; x++) { const i = y * G + x, s = sd[i]; if (s < -1.6) continue; let gx = at(x + 1, y) - at(x - 1, y), gy = at(x, y + 1) - at(x, y - 1); const gl = Math.hypot(gx, gy) || 1; gx /= gl; gy /= gl; let X = x, Y = y, h = 0; if (s < 0.6) { X -= gx * s; Y -= gy * s; } else { h = Math.sqrt(Math.max(0, u[i])) * 1.5; const along = X * -gy + Y * gx, crease = Math.exp(-s * 0.34) * Math.min(1, s * 0.35); h *= 1 + crease * (0.1 * Math.sin(along * 0.72 + Math.sin(along * 0.31) * 2.2) + 0.03 * Math.sin(along * 1.5 + 1.7)); h += 0.35; } id[i] = P.length / 3; P.push((X - G / 2) * unit, (G / 2 - Y) * unit, side * h * unit); }
+      for (let y = 1; y < G - 2; y++) for (let x = 1; x < G - 2; x++) { const a = id[y * G + x], b = id[y * G + x + 1], c = id[(y + 1) * G + x], d = id[(y + 1) * G + x + 1]; const ok = (p, q, r, cx, cy) => p >= 0 && q >= 0 && r >= 0 && (sd[cy * G + cx] > 0.05 || at(cx + 1, cy) > 0.05 || at(cx, cy + 1) > 0.05 || at(cx + 1, cy + 1) > 0.05); const tri = (p, q, r) => (side > 0 ? I.push(p, q, r) : I.push(p, r, q)); if (ok(a, c, b, x, y)) tri(a, c, b); if (ok(b, c, d, x, y)) tri(b, c, d); } return first; };
+    add(1); add(-1); const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setIndex(I); geo.computeVertexNormals();
+    // Share the normals along the seam so front and back meet without a hard line.
+    { const N = geo.attributes.normal, map = new Map(); for (let i = 0; i < P.length / 3; i++) if (Math.abs(P[i * 3 + 2]) < 1e-6) { const k = `${P[i * 3].toFixed(4)},${P[i * 3 + 1].toFixed(4)}`; map.has(k) ? map.get(k).push(i) : map.set(k, [i]); } map.forEach((l) => { if (l.length < 2) return; let x = 0, y = 0, z = 0; l.forEach((i) => { x += N.getX(i); y += N.getY(i); z += N.getZ(i); }); const d = Math.hypot(x, y, z) || 1; l.forEach((i) => N.setXYZ(i, x / d, y / d, z / d)); }); }
+    return (shapes[ch] = { geo, l: (lft - G / 2) * unit, r: (rgt - G / 2) * unit, t: (G / 2 - top) * unit, b: (G / 2 - bot) * unit });
+  };
+
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(90, 60), new THREE.MeshStandardMaterial({ roughness: 1, emissive: 0xffffff, toneMapped: false })); wall.position.z = -4.2; wall.receiveShadow = true; const key = new THREE.DirectionalLight(0xffffff, 1.2); key.position.set(-7, 14, 16); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 11; key.shadow.bias = -0.0006; Object.assign(key.shadow.camera, { left: -15, right: 15, top: 12, bottom: -12, near: 1, far: 50 }); scene.add(wall, key, new THREE.HemisphereLight(0xffffff, 0xffffff, 0.35));
+  const words = [R.name, ...R.projects.map((p) => p.name)]; let groups = [], view = {}, W = 0, H = 0; const ray = { x: 99, y: 99, vx: 0, vy: 0 };
+  const string = (body) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(26 * 3), 3)); const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 })); l.frustumCulled = false; scene.add(l); return l; };
+  const build = () => {
+    groups.forEach((g) => g.forEach((b) => scene.remove(b.mesh, b.line))); W = $('stage').clientWidth; H = $('stage').clientHeight; const phone = W < 800; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); const vh = 2 * Math.tan((12 * Math.PI) / 180) * 30, vw = vh * camera.aspect; view = { vh, vw };
+    groups = words.map((word, wi) => {
+      const parts = word.split(/\s+/), box = { w: vw * 0.93, h: vh * (phone ? 0.6 : 0.66) }, wide = (l) => [...l].reduce((s, c) => { const b = balloon(c); return s + b.r - b.l + 0.035; }, 0), fit = (ls) => Math.min(box.w / Math.max(...ls.map(wide)), box.h / (ls.length * 0.78)); let lines = parts; const one = [word.replace(/\s+/g, '')]; if (parts.length > 1 && fit([parts.join('')]) * 0.93 > fit(parts)) lines = parts; if (phone && parts.length === 1 && word.length > 5) { const h = Math.ceil(word.length / 2); if (fit([word.slice(0, h), word.slice(h)]) > fit(parts)) lines = [word.slice(0, h), word.slice(h)]; }
+      const s = Math.min(fit(lines), vh * 0.8), out = []; lines.forEach((l, li) => { let x = (-wide(l) * s) / 2; [...l].forEach((ch) => { const b = balloon(ch), w = (b.r - b.l) * s, hx = x + w / 2 - ((b.l + b.r) / 2) * s, hy = ((lines.length - 1) / 2 - li) * 0.78 * s + vh * (phone ? 0.1 : 0.055), mesh = new THREE.Mesh(b.geo, looks[wi % 4]); mesh.scale.setScalar(s); mesh.castShadow = true; scene.add(mesh); const n = out.length; out.push({ mesh, b, s, rad: Math.max(0.24 * s, w * 0.42), hx, hy, x: hx, y: hy - (wi ? vh * 1.5 : vh * (1.1 + n * 0.05)), z: ((n * 37) % 5) * 0.12 * s * 0.4, vx: 0, vy: 0, vz: 0, a: [0, 0, 0], w: [0, 0, 0], ph: n * 2.1 + wi, line: string(), tail: 0 }); x += w + 0.035 * s; }); }); return out; });
+  };
+  const caps = [...document.querySelectorAll('.cap')]; let at = 0, shown = 0, air = lin(SETS[0].air);
+  const frame = (dt, time) => {
+    const r = $('party').getBoundingClientRect(), goal = Math.min(words.length - 1, Math.max(0, -r.top / innerHeight / 1.3)); at += (goal - at) * (still ? 1 : 1 - Math.exp(-dt * 8)); const now = Math.round(goal); if (now !== shown) { shown = now; caps.forEach((c, i) => c.classList.toggle('on', i === now)); }
+    const set = SETS[now % 4]; air.lerp(lin(set.air), still ? 1 : 1 - Math.exp(-dt * 5)); wall.material.color.copy(air).multiplyScalar(0.4); wall.material.emissive.copy(air).multiplyScalar(0.62); document.documentElement.style.setProperty('--ink', set.ink); document.documentElement.style.setProperty('--air', set.air);
+    groups.forEach((g, gi) => {
+      const state = gi === now ? 0 : gi < now ? 1 : -1; g.forEach((b, n) => {
+        // In focus: held by its string near home. Past: let go, floating up. Not yet: waiting below.
+        const tx = b.hx + (state === 1 ? Math.sin(b.ph * 3) * view.vw * 0.12 : 0), ty = state === 0 ? b.hy : state === 1 ? view.vh * (1.25 + 0.3 * Math.abs(Math.sin(b.ph))) : -view.vh * 1.35, k = state ? 3.2 + Math.sin(b.ph) * 1.1 : 17; const bob = still ? 0 : 0.05 * b.s;
+        let fx = (tx - b.x) * k + Math.sin(time * 0.8 + b.ph) * bob * 6, fy = (ty - b.y) * k + Math.cos(time * 0.95 + b.ph * 1.3) * bob * 8, fz = (((n * 37) % 5) * 0.05 * b.s - b.z) * 14; const lim = 60; fy = Math.max(-lim, Math.min(lim, fy));
+        const dx = b.x - ray.x, dy = b.y - ray.y, d = Math.hypot(dx, dy), reach = b.rad + 0.75; if (d < reach && state === 0) { const p = 1 - d / reach; fx += (dx / (d || 1)) * p * 46 + ray.vx * p * 26; fy += (dy / (d || 1)) * p * 46 + ray.vy * p * 26; fz -= p * 26; b.w[1] += (ray.vx * 1.4 + dx * 2.4) * p * dt * 9; b.w[0] -= (ray.vy * 1.4 + dy * 2.4) * p * dt * 9; b.w[2] -= dx * ray.vy * p * dt * 5 - dy * ray.vx * p * dt * 5; }
+        b.vx += fx * dt; b.vy += fy * dt; b.vz += fz * dt; const q = Math.exp(-dt * (state ? 2.2 : 4.2)); b.vx *= q; b.vy *= q; b.vz *= q;
+        const rest = [Math.sin(time * 0.7 + b.ph) * 0.09, Math.sin(time * 0.55 + b.ph * 1.7) * 0.2, Math.sin(time * 0.6 + b.ph * 0.8) * 0.055 - b.vx * 0.025 + ((n % 3) - 1) * 0.05]; for (let i = 0; i < 3; i++) { b.w[i] += (rest[i] * (still ? 0.5 : 1) - b.a[i]) * 15 * dt; b.w[i] *= Math.exp(-dt * 3.1); b.a[i] += b.w[i] * dt; }
+      });
+      for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) { const a = g[i], b = g[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, home = Math.hypot(b.hx - a.hx, b.hy - a.hy), min = Math.min((a.rad + b.rad) * 0.94, home * 0.93); if (d < min) { const p = ((min - d) / d) * 0.32; a.x -= dx * p; a.y -= dy * p; b.x += dx * p; b.y += dy * p; const rv = ((b.vx - a.vx) * dx + (b.vy - a.vy) * dy) / d; if (rv < 0) { a.vx += (dx / d) * rv * 0.6; a.vy += (dy / d) * rv * 0.6; b.vx -= (dx / d) * rv * 0.6; b.vy -= (dy / d) * rv * 0.6; } } }
+      g.forEach((b) => { if (still) { b.x = b.hx; b.y = state === 0 ? b.hy : 99; b.a = [0.05, Math.sin(b.ph) * 0.22, Math.sin(b.ph * 2) * 0.06]; } else { b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; } const m = b.mesh, seen = Math.abs(b.y) < view.vh * 1.1; m.visible = b.line.visible = seen; if (!seen) return; m.position.set(b.x, b.y, b.z); m.rotation.set(b.a[0], b.a[1], b.a[2]);
+        const p = b.line.geometry.attributes.position, sx = b.x + Math.sin(b.a[2]) * b.b.b * -b.s * 0 + (b.b.l + b.b.r) * 0.5 * b.s, sy = b.y + b.b.b * b.s * 0.98; b.tail += (b.vx - b.tail) * Math.min(1, dt * 2.4); const len = view.vh; for (let i = 0; i < 26; i++) { const f = i / 25; p.setXYZ(i, sx - b.tail * f * (1 - f * 0.45) * 0.9 + Math.sin(f * 7 + time * 1.3 + b.ph) * 0.13 * f, sy - f * len, b.z - 0.15 - f * 0.4); } p.needsUpdate = true; });
+    });
+    ray.vx *= 0.86; ray.vy *= 0.86; renderer.render(scene, camera);
+  };
+  let on = false, last = 0; const loop = (t) => { if (!on) return; frame(Math.min(0.034, (t - last) / 1000 || 0.016), t / 1000); last = t; requestAnimationFrame(loop); };
+  $('stage').addEventListener('pointermove', (e) => { const x = (e.clientX / W - 0.5) * view.vw, y = (0.5 - e.clientY / H) * view.vh; if (ray.x < 90) { ray.vx = Math.max(-2.4, Math.min(2.4, ray.vx * 0.5 + (x - ray.x))); ray.vy = Math.max(-2.4, Math.min(2.4, ray.vy * 0.5 + (y - ray.y))); } ray.x = x; ray.y = y; }); $('stage').addEventListener('pointerleave', () => (ray.x = ray.y = 99));
+  document.fonts.load('900 100px Nunito', words.join('')).catch(() => {}).then(() => {
+    document.querySelector('h1').className = 'sr'; build(); let w = innerWidth, h = innerHeight; addEventListener('resize', () => { if (innerWidth === w && Math.abs(innerHeight - h) < 120) return; w = innerWidth; h = innerHeight; build(); if (still) frame(0.016, 1); });
+    if (still) { frame(0.016, 1); addEventListener('scroll', () => frame(0.016, 1), { passive: true }); return; } new IntersectionObserver(([e]) => { const was = on; on = e.isIntersecting; if (on && !was) requestAnimationFrame(loop); }).observe($('party'));
+  });
+}
+</script>
+</body>
+</html>
