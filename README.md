@@ -4,9 +4,9 @@ Resume websites that look nothing like each other. You write your details once, 
 
 There is nothing to install and no build step. Each template is one HTML file.
 
-[![Eight seconds of the film: a plain resume, then a poster winding into a spiral, a tiled plate being thrown and letters in orbit](media/demo.webp)](https://mehulkumars.github.io/awesome-resume-templates/#film)
+[![Eight seconds of the film: a name is typed into one file and a sea of identical resumes turns into nineteen different websites](media/film.webp)](https://mehulkumars.github.io/awesome-resume-templates/#film)
 
-**[Watch the film with sound](https://mehulkumars.github.io/awesome-resume-templates/#film)** (one minute) or **[try the templates in your browser](https://mehulkumars.github.io/awesome-resume-templates/)**.
+**[Watch the film with sound](https://mehulkumars.github.io/awesome-resume-templates/#film)** (30 seconds) or **[try the templates in your browser](https://mehulkumars.github.io/awesome-resume-templates/)**.
 
 ## Showstoppers
 
@@ -96,3 +96,5 @@ New designs are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) has the few rules.
 ## Licence
 
 [MIT](LICENSE)
+
+The music in the film was written for it and played with public-domain recordings from [VCSL](https://github.com/sgossner/VCSL) and [VSCO 2](https://github.com/sgossner/VSCO-2-CE).
