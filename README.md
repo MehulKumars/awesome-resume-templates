@@ -78,9 +78,9 @@ Write dates as `'2024-02'`. Leave out `end` for something you still do.
 ## Good to know
 
 - Anything in `resume.js` is public once your site is online. Leave out your phone number and home address.
-- Templates fill in with JavaScript. If a job site only accepts a document, open Quiet page or Side column, print it and save as PDF.
+- Templates fill in with JavaScript, so tools that don't run scripts, including some search engines and resume scanners, will see an empty page. If a job site only accepts a document, open Quiet page or Side column, print it and save as PDF.
 - Fonts load from Google Fonts. Pin board, Maquette, Silk, Passage, Bloom and Foil also load [three.js](https://threejs.org) from cdnjs.
-- The showstoppers draw in real time, most of them with WebGL. They stay still for visitors who ask for reduced motion, and the text is ordinary HTML that screen readers and search engines can read.
+- The showstoppers draw in real time, most of them with WebGL. They stay still for visitors who ask for reduced motion, and the text is real HTML that screen readers can read.
 - The pin board spells only your first name if any part of your name has more than 10 letters, so it stays readable.
 
 ## Add a template
