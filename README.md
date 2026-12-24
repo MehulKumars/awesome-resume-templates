@@ -4,7 +4,9 @@ Resume websites that look nothing like each other. You write your details once, 
 
 There is nothing to install and no build step. Each template is one HTML file.
 
-**[Try them all in your browser](https://mehulkumars.github.io/awesome-resume-templates/)**
+[![Eight seconds of the film: a plain resume, then a poster winding into a spiral, a tiled plate being thrown and letters in orbit](media/demo.webp)](https://mehulkumars.github.io/awesome-resume-templates/#film)
+
+**[Watch the film with sound](https://mehulkumars.github.io/awesome-resume-templates/#film)** (one minute) or **[try the templates in your browser](https://mehulkumars.github.io/awesome-resume-templates/)**.
 
 ## Showstoppers
 
@@ -40,7 +42,7 @@ Tara Iyer, her jobs and her projects are invented.
 1. Get the code:
 
    ```sh
-   git clone https://github.com/MehulKumars/awesome-resume-templates.git
+   git clone --depth 1 https://github.com/MehulKumars/awesome-resume-templates.git
    cd awesome-resume-templates
    ```
 

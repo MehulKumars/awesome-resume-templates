@@ -110,6 +110,7 @@ ${R.projects.map((p) => `<article class="pj" data-ink="${esc(p.name)}"><div clas
   ${R.skills.length ? `<div><h3>Skills</h3>${R.skills.map((s) => `<p><b>${esc(s.group)}</b><br>${esc(s.items.join(', '))}</p>`).join('')}</div>` : ''}
   ${R.education.length ? `<div><h3>Education</h3>${R.education.map((e) => `<p><b>${esc(e.course)}</b><br>${esc(e.school)}<br>${years(e)}</p>`).join('')}</div>` : ''}</div></section>
 <footer id="contact"><div class="gap" id="gap" data-ink="${esc(R.email)}"></div><div class="cut"><a class="mail" href="${mail}">${esc(R.email)}</a></div><div class="end">${R.links.map((l) => `<a href="${href(l.url)}">${esc(l.label)}</a>`).join('')}<a href="#hero">Back to the top</a></div></footer>`;
+CV.tame([...document.querySelectorAll('h1.cut, h3.cut')]);
 
 {
   const M = MOTION, still = M.still, canvas = $('bath');

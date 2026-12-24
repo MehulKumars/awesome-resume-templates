@@ -22,9 +22,12 @@ h2{font-size:clamp(28px,3vw,42px);font-weight:500;letter-spacing:-.035em;line-he
 .set a{grid-column:span 3;color:inherit;text-decoration:none;display:block}
 .set a.big{grid-column:1/-1}.set a.sm{grid-column:span 2}
 img{display:block;width:100%;height:auto;border:1px solid #00000024}
+figure{margin:0 0 clamp(20px,3vw,44px);scroll-margin-top:20px}
+video{display:block;width:100%;height:auto;background:#000}
+figcaption{margin-top:12px}
 h3{font-size:21px;font-weight:600;margin-top:12px;letter-spacing:-.015em}
 a:hover h3{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
-a:focus-visible{outline:3px solid #000;outline-offset:6px}
+a:focus-visible,video:focus-visible{outline:3px solid #000;outline-offset:6px}
 footer{padding-block:30px 80px}
 @media(max-width:700px){.set a,.set a.sm{grid-column:1/-1}}
 </style>
@@ -32,6 +35,7 @@ footer{padding-block:30px 80px}
 <body>
 <header><h1>Nineteen resumes, filled from one file</h1><p>Write your details once in resume.js, then open any of these and see yourself in it. Tara Iyer is made up.</p></header>
 <main>
+<figure id="film"><video src="media/demo.mp4" poster="media/poster.jpg" width="1600" height="900" controls playsinline preload="none" aria-label="A one-minute film of the templates being dragged, scrolled and played with"></video><figcaption>Every template in one minute. Best with sound.</figcaption></figure>
 <section class="cat"><h2>Showstoppers</h2><p>For portfolios, creative roles and anyone who’d rather be remembered than skimmed.</p><div class="set">
 <a class="big" href="templates/showstoppers/pin-board/"><img src="previews/pin-board.jpg" width="1280" height="800" alt="A wall of 3D blocks spelling Tara Iyer in white on vermilion"><h3>Pin board</h3><p>Your name in thousands of 3D pins that react to the cursor and re-form as you scroll.</p></a>
 <a href="templates/showstoppers/orbit/"><img src="previews/orbit.jpg" width="1280" height="800" loading="lazy" alt="The name Tara Iyer inside rings made of lines of text, like a planet"><h3>Orbit</h3><p>The rings of a planet, made of every word in your resume. The letters you need leave orbit, fly in and typeset themselves.</p></a>

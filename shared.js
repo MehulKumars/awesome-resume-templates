@@ -59,7 +59,17 @@
     return out;
   };
 
-  window.CV = { R, scenes, lines, esc, href, dates, years, months, longest, fit, mail: `mailto:${encodeURIComponent(R.email || '').replace('%40', '@')}` };
+  // Shrinks big headings that turn out wider than the space they have.
+  const tame = (headings) => {
+    const go = () => headings.forEach((el) => {
+      el.style.fontSize = ''; const s = getComputedStyle(el);
+      const room = el.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight), text = document.createRange(); text.selectNodeContents(el);
+      const wide = text.getBoundingClientRect().width; if (wide > room) el.style.fontSize = `${(parseFloat(s.fontSize) * room * 0.985) / wide}px`;
+    });
+    go(); document.fonts.ready.then(go); addEventListener('resize', go);
+  };
+
+  window.CV = { R, scenes, lines, tame, esc, href, dates, years, months, longest, fit, mail: `mailto:${encodeURIComponent(R.email || '').replace('%40', '@')}` };
   document.title = `${R.name}, ${R.role}`;
 }
 
