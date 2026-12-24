@@ -132,7 +132,9 @@ if (window.THREE) {
   };
   let drag = null, far = 0; const stage = $('stage'); stage.addEventListener('pointermove', (e) => { const x = (e.clientX / W) * 2 - 1, y = (e.clientY / H) * 2 - 1; if (drag) { const d = (e.clientX - drag) * 0.009; turn += d; spin = spin * 0.6 + d * 60 * 0.4; drag = e.clientX; far += Math.abs(d); } bx = Math.max(-3, Math.min(3, bx + (x - ax) * 5)); by = Math.max(-3, Math.min(3, by + (y - ay) * 5)); ax = x; ay = y; });
   stage.addEventListener('pointerdown', (e) => { far = 0; ax = (e.clientX / W) * 2 - 1; ay = (e.clientY / H) * 2 - 1; if (!e.target.closest('a')) drag = e.clientX; }); addEventListener('pointerup', (e) => { if (drag && far < 0.05) { puff = 1; bx = 2.4; } drag = null; }); addEventListener('pointercancel', () => (drag = null));
-  layout(); addEventListener('resize', layout); M.run($('bed'), frame, (q) => { share = q; layout(); });
+  // Draw every flower once before the page starts, so none of them has to be prepared in the middle of a scroll.
+  layout(); plants.forEach((p) => (p.group.visible = true)); renderer.render(scene, camera);
+  addEventListener('resize', layout); M.run($('bed'), frame, (q) => { share = q; layout(); });
 }
 </script>
 </body>
