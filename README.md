@@ -14,8 +14,8 @@ For portfolios, creative roles and anyone who'd rather be remembered than skimme
 
 | | |
 |---|---|
-| ![Comic](previews/comic.jpg)<br>**[Comic](templates/showstoppers/comic)**<br>Jobs are scenes, projects are sound effects. | ![Metro](previews/metro.jpg)<br>**[Metro](templates/showstoppers/metro)**<br>A career drawn as a network map. |
-| ![Fridge](previews/fridge.jpg)<br>**[Fridge](templates/showstoppers/fridge)**<br>Notes, drawings and letter magnets you can drag. | ![Receipt](previews/receipt.jpg)<br>**[Receipt](templates/showstoppers/receipt)**<br>Jobs as line items, priced in years and months. |
+| ![Maquette](previews/maquette.jpg)<br>**[Maquette](templates/showstoppers/maquette)**<br>Your career as an architect's model. Each job is a storey, as tall as the time you spent there, and the day passes as you scroll. | ![Glass](previews/glass.jpg)<br>**[Glass](templates/showstoppers/glass)**<br>Poured glass drifts over your name and projects, bending and splitting what's printed underneath. |
+| ![Silk](previews/silk.jpg)<br>**[Silk](templates/showstoppers/silk)**<br>Printed banners on simulated cloth. Push them with the cursor; a new one drops in for each project. | ![Marbling](previews/marbling.jpg)<br>**[Marbling](templates/showstoppers/marbling)**<br>Comb the ink with your cursor and watch it move through your name. Every project gets its own sheet. |
 
 ## Professional
 
@@ -43,7 +43,7 @@ Tara Iyer, her jobs and her projects are invented.
 4. Copy your chosen template into a folder of its own. This step needs [Node.js](https://nodejs.org) 18 or newer:
 
    ```sh
-   node scripts/export.mjs metro
+   node scripts/export.mjs maquette
    ```
 
    Your site is now in `my-site`. To do it by hand, copy the template's `index.html`, `resume.js` and `shared.js` into one folder and remove every `../../../` from the HTML.
@@ -74,9 +74,9 @@ Write dates as `'2024-02'`. Leave out `end` for something you still do.
 
 - Anything in `resume.js` is public once your site is online. Leave out your phone number and home address.
 - Templates fill in with JavaScript. If a job site only accepts a document, open Quiet page or Side column, print it and save as PDF.
-- Fonts load from Google Fonts. The pin board also loads [three.js](https://threejs.org) from cdnjs.
+- Fonts load from Google Fonts. Pin board, Maquette and Silk also load [three.js](https://threejs.org) from cdnjs.
+- The showstoppers draw in real time with WebGL. They stay still for visitors who ask for reduced motion, and the text is ordinary HTML that screen readers and search engines can read.
 - The pin board spells only your first name if any part of your name has more than 10 letters, so it stays readable.
-- The comic's lead character is drawn in `comic/index.html`. Look for `hero` to change her hair, skin and clothes.
 
 ## Add a template
 

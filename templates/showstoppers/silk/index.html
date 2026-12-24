@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resume</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600&family=Rozha+One&display=swap">
+<style>
+/* Printed silk, simulated thread by thread. Your name hangs first; each project drops in as a new banner. */
+:root{--wall:#f6b9c6;--ink:#4a0717}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--wall);color:var(--ink);font:400 19px/1.5 Hind,'Helvetica Neue',Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul{margin:0;font-weight:400}
+h1,h2,h3{font-family:'Rozha One','Bodoni 72',Didot,serif}
+#loom{position:relative}
+.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+#silk{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
+nav{position:absolute;z-index:3;top:0;left:0;right:0;display:flex;gap:28px;padding:20px 4vw;font-weight:500}
+nav a:first-child{margin-right:auto}nav a{text-decoration:none;padding:4px 0}nav a:hover{text-decoration:underline;text-underline-offset:5px}
+.cap{position:absolute;left:4vw;bottom:6vh;width:min(31vw,460px);opacity:0;visibility:hidden;transition:opacity .45s,visibility .45s}
+.cap.on{opacity:1;visibility:visible}
+.cap.first{right:4vw;width:auto;display:flex;justify-content:space-between;gap:40px;align-items:end;bottom:4vh}
+.first p{max-width:46ch;font-size:clamp(17px,1.35vw,21px);line-height:1.4}
+.cap h2{font-size:clamp(48px,5.6vw,100px);line-height:.92;letter-spacing:-.015em}
+.cap .k{font-weight:500;margin:14px 0 14px;font-size:21px}
+.cap p+p{margin-top:12px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.sheet{background:#4a0717;color:#ffd3dc;padding:clamp(80px,11vw,180px) 4vw}
+.sheet>div{max-width:1480px;margin:auto}
+.big{font-size:clamp(60px,12.5vw,220px);line-height:.84;letter-spacing:-.025em}
+.job{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:10px 5vw;padding:44px 0 50px;border-top:1px solid #ffd3dc80}
+.jobs{margin-top:clamp(48px,7vw,110px)}
+.job h3{font-size:clamp(38px,4.4vw,76px);line-height:.95}
+.job .k{font-size:21px;font-weight:500;margin-top:12px}
+.job ul{padding:0;list-style:none}.job li,.job div>p{padding-bottom:14px;max-width:58ch}
+.pink{background:#ffb1c3;color:#4a0717}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:56px 5vw}
+.three h3{font-size:clamp(36px,3.8vw,62px);line-height:1;margin-bottom:22px}
+.three p{padding:11px 0;border-top:1px solid #4a071766}
+.three b{font-weight:600}
+.blue{background:#1c37c4;color:#ffe28a}
+.mail{display:inline-block;font-family:'Rozha One',serif;font-size:clamp(28px,6.7vw,124px);line-height:1;letter-spacing:-.02em;text-decoration-thickness:.035em;text-underline-offset:.14em;overflow-wrap:anywhere}
+.end{display:flex;flex-wrap:wrap;gap:8px 30px;margin-top:30px;font-weight:500}
+a{color:inherit;text-underline-offset:4px}
+.cap h2 a,.three b a{text-decoration-thickness:1px}.cap h2 a{text-decoration-thickness:.035em;text-underline-offset:.13em}
+:focus-visible{outline:2px solid;outline-offset:4px}
+@media(max-width:800px){.cap{width:auto;right:4vw;bottom:3.5vh}.cap.first{display:block}.cap.first p:last-child{display:none}.cap p{font-size:17px;line-height:1.4}.job,.three{grid-template-columns:minmax(0,1fr)}nav{gap:18px;font-size:17px}}
+@media(prefers-reduced-motion:reduce){.cap{transition:none}}
+</style>
+</head>
+<body>
+<div id="loom"><div class="stage"><canvas id="silk" aria-hidden="true"></canvas><nav id="nav" aria-label="Main"></nav><div id="caps"></div></div></div>
+<main id="main"></main>
+<script src="../../../resume.js"></script>
+<script src="../../../shared.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const { R, esc, href, years, mail, longest } = CV;
+const $ = (id) => document.getElementById(id);
+const link = (item) => (item.url ? `<a href="${href(item.url)}">${esc(item.name)}</a>` : esc(item.name));
+
+$('nav').innerHTML = `<a href="#loom">${esc(R.name)}</a>${R.work.length ? '<a href="#work">Work</a>' : ''}<a href="#contact">Contact</a>`;
+$('caps').innerHTML = `<div class="cap first on"><h1>${esc(R.name)}</h1><p>${esc(R.summary)}</p><p>${esc(R.role)}<br>${esc(R.location)}</p></div>
+  ${R.projects.map((p) => `<article class="cap"><h2>${link(p)}</h2><p class="k">${esc(p.kind)}</p><p>${esc(p.text)}</p><p>${esc(p.stack.join(', '))}</p></article>`).join('')}`;
+$('loom').style.height = `${100 + R.projects.length * 130}vh`;
+$('main').innerHTML = `
+${R.work.length ? `<section class="sheet" id="work"><div><h2 class="big">Work</h2><div class="jobs">${R.work.map((j) => `<article class="job"><div><h3>${esc(j.company)}</h3><p class="k">${esc(j.role)}, ${years(j)}</p></div><div><p>${esc(j.summary)}</p><ul>${j.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul></div></article>`).join('')}</div></div></section>` : ''}
+<section class="sheet pink"><div class="three">
+  ${R.openSource.length ? `<div><h3>Open source</h3>${R.openSource.map((o) => `<p><b>${link(o)}</b><br>${esc(o.text)}</p>`).join('')}</div>` : ''}
+  ${R.skills.length ? `<div><h3>Skills</h3>${R.skills.map((s) => `<p><b>${esc(s.group)}</b><br>${esc(s.items.join(', '))}</p>`).join('')}</div>` : ''}
+  ${R.education.length ? `<div><h3>Education</h3>${R.education.map((e) => `<p><b>${esc(e.course)}</b><br>${esc(e.school)}<br>${years(e)}</p>`).join('')}</div>` : ''}</div></section>
+<footer class="sheet blue" id="contact"><div><a class="mail" href="${mail}">${esc(R.email)}</a><div class="end">${R.links.map((l) => `<a href="${href(l.url)}">${esc(l.label)}</a>`).join('')}</div></div></footer>`;
+
+if (window.THREE) {
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Cloth, print, wall and text colours. They repeat after four banners.
+  const DYES = [
+    { cloth: '#d3122e', print: '#ffd3dc', wall: '#f6b9c6', ink: '#4a0717' },
+    { cloth: '#1c37c4', print: '#ffd95e', wall: '#b9c9f2', ink: '#0d1c66' },
+    { cloth: '#0b5a43', print: '#ffb1c3', wall: '#b5d6c4', ink: '#06392a' },
+    { cloth: '#ffab00', print: '#50103f', wall: '#ffe0a0', ink: '#50103f' },
+  ];
+  const caps = [...document.querySelectorAll('.cap')], lin = (c) => new THREE.Color(c).convertSRGBToLinear();
+  const renderer = new THREE.WebGLRenderer({ canvas: $('silk'), antialias: true });
+  renderer.outputEncoding = THREE.sRGBEncoding; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.VSMShadowMap;
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(22, 1, 1, 100);
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(90, 60), new THREE.MeshStandardMaterial({ roughness: 1, emissive: 0xffffff })); wall.position.z = -1.15; wall.receiveShadow = true;
+  const key = new THREE.DirectionalLight(0xfff4e6, 1.12); key.position.set(-13, 9, 11); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 9; key.shadow.bias = -0.0006;
+  Object.assign(key.shadow.camera, { left: -12, right: 12, top: 10, bottom: -10, near: 1, far: 50 });
+  const rim = new THREE.DirectionalLight(0xffffff, 0.42); rim.position.set(14, 3, 4);
+  scene.add(wall, key, rim, new THREE.HemisphereLight(0xffffff, 0xffe6e6, 0.26));
+
+  // Part of the wall's colour is its own light, which keeps the shadow soft enough to read over.
+  const tint = (c, k) => { wall.material.color.lerp(c.clone().multiplyScalar(0.5), k); wall.material.emissive.lerp(c.clone().multiplyScalar(0.5), k); };
+
+  // A fine satin weave, used as a bump map.
+  const weave = document.createElement('canvas'); weave.width = weave.height = 64;
+  { const g = weave.getContext('2d'), d = g.createImageData(64, 64); for (let i = 0; i < 4096; i++) { const x = i % 64, y = i >> 6, s = (x + y * 3) % 8 < 1 ? 80 : 150 + ((x * 7 + y * 13) % 5) * 12; d.data.set([s, s, s, 255], i * 4); } g.putImageData(d, 0, 0); }
+  const bump = new THREE.CanvasTexture(weave); bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
+
+  const NX = 64, NY = 44, N = (NX + 1) * (NY + 1);
+  let W, H, CW, CH, geo, cloth, pos, prev, links = [], view = 0, shown = 0, target = 0, phase = 'hang', clock = 0, drop = 0, cx = 0, wx = 0;
+  const pointer = { x: 99, y: 99, px: 99, py: 99, dx: 0, dy: 0 };
+  const material = new THREE.MeshPhysicalMaterial({ side: THREE.DoubleSide, roughness: 0.42, clearcoat: 0.3, clearcoatRoughness: 0.38, bumpMap: bump, bumpScale: 0.004 });
+
+  const print = (n) => {
+    const c = document.createElement('canvas'), g = c.getContext('2d'), dye = DYES[n % 4]; c.width = 2048; c.height = Math.round((2048 * CH) / CW);
+    const w = c.width, h = c.height; g.fillStyle = dye.cloth; g.fillRect(0, 0, w, h); g.fillStyle = g.strokeStyle = dye.print;
+    const text = n ? R.projects[n - 1].name : R.name, words = text.split(/\s+/), hem = w * 0.018;
+    g.lineWidth = w * 0.004; g.strokeRect(hem, hem, w - hem * 2, h - hem * 2); g.lineWidth = w * 0.0014; g.strokeRect(hem * 1.6, hem * 1.6, w - hem * 3.2, h - hem * 3.2);
+    const size = (lines, box) => { g.font = "100px 'Rozha One', serif"; return Math.min((w * 0.86) / Math.max(...lines.map((l) => g.measureText(l).width)) * 100, box / lines.length / 0.86); };
+    g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    const one = [text], many = words.length > 1 ? words : one, lines = size(one, h * 0.8) > size(many, h * 0.8) ? one : many, fs = size(lines, h * 0.82);
+    if (!n || h > w * 0.9 && lines.length > 1) {
+      g.font = `${fs}px 'Rozha One', serif`; const tall = lines.length * fs * 0.86; lines.forEach((l, i) => g.fillText(l, w / 2, h / 2 - tall / 2 + fs * (0.73 + i * 0.86)));
+    } else {
+      // Project banners repeat the name like a block-printed bolt.
+      const fs1 = size(one, h); let y = hem * 2 + fs1 * 0.74, row = 0; g.save(); g.beginPath(); g.rect(hem * 1.8, hem * 1.8, w - hem * 3.6, h - hem * 3.6); g.clip(); g.font = `${fs1}px 'Rozha One', serif`; g.lineWidth = w * 0.0028;
+      while (y < h + fs1) { row % 2 ? g.strokeText(text, w / 2, y) : g.fillText(text, w / 2, y); y += fs1 * 0.86; row++; } g.restore();
+    }
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t;
+  };
+
+  const X = (i) => (i / NX - 0.5) * CW * 0.915, Zrod = (i) => Math.sin((i / NX) * Math.PI * 11 + Math.sin(i * 0.21)) * 0.24;
+  const reset = (n, y) => {
+    if (material.map) material.map.dispose(); material.map = print(n); material.needsUpdate = true; bump.repeat.set(CW * 22, CH * 22); shown = n; drop = y;
+    for (let j = 0, k = 0; j <= NY; j++) for (let i = 0; i <= NX; i++, k += 3) { pos[k] = prev[k] = X(i); pos[k + 1] = prev[k + 1] = CH / 2 - (j / NY) * CH + y; pos[k + 2] = prev[k + 2] = Zrod(i) * (1 + j / NY) + Math.sin(i * 0.19 + j * 0.12) * 0.13; }
+  };
+  const layout = () => {
+    W = $('silk').clientWidth; H = $('silk').clientHeight; const as = W / H, phone = W < 800;
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(W, H, false); camera.aspect = as; camera.position.z = 26; camera.updateProjectionMatrix();
+    const vh = 2 * Math.tan((11 * Math.PI) / 180) * 26, vw = vh * as; view = { vw, vh, phone };
+    CW = phone ? vw * 0.86 : vw * 0.6; CH = phone ? vh * 0.52 : vh * 0.74; if (!phone) CW = Math.min(CW, CH * 1.55);
+    geo && geo.dispose(); geo = new THREE.PlaneGeometry(CW, CH, NX, NY); pos = geo.attributes.position.array; prev = new Float32Array(pos.length);
+    links = []; const at = (i, j) => (j * (NX + 1) + i) * 3, rx = CW / NX, ry = CH / NY;
+    for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) { if (i < NX) links.push(at(i, j), at(i + 1, j), rx); if (j < NY) links.push(at(i, j), at(i, j + 1), ry); if (i < NX && j < NY) links.push(at(i, j), at(i + 1, j + 1), Math.hypot(rx, ry)); if (i < NX - 1) links.push(at(i, j), at(i + 2, j), rx * 2); }
+    links = new Float32Array(links); if (cloth) scene.remove(cloth); cloth = new THREE.Mesh(geo, material); cloth.castShadow = true; cloth.receiveShadow = true; scene.add(cloth);
+    reset(shown, 0); for (let i = 0; i < 90; i++) step(1 / 60);
+  };
+  const step = (dt) => {
+    clock += dt; const damp = 0.985, g = -9.5 * dt * dt, hung = phase !== 'fall', gust = still ? 0.4 : 1;
+    for (let k = 0; k < N * 3; k += 3) {
+      const x = pos[k], y = pos[k + 1], z = pos[k + 2], wind = (Math.sin(x * 0.8 + clock * 1.35) * Math.cos(y * 0.55 - clock * 0.8) + 0.35 * Math.sin(clock * 0.5)) * 1.5 * gust;
+      const ddx = x - pointer.x, ddy = y - pointer.y, r = ddx * ddx + ddy * ddy, push = r < 3.4 ? Math.exp(-r * 1.5) : 0;
+      pos[k] = x + (x - prev[k]) * damp + push * pointer.dx * 0.05; pos[k + 1] = y + (y - prev[k + 1]) * damp + g + push * pointer.dy * 0.05;
+      pos[k + 2] = z + (z - prev[k + 2]) * damp + wind * dt * dt - push * (0.012 + 0.09 * Math.min(1, Math.hypot(pointer.dx, pointer.dy) * 4));
+      prev[k] = x; prev[k + 1] = y; prev[k + 2] = z; if (pos[k + 2] < -1.05) pos[k + 2] = -1.05;
+    }
+    pointer.dx *= 0.8; pointer.dy *= 0.8;
+    for (let it = 0; it < 7; it++) {
+      for (let l = 0; l < links.length; l += 3) {
+        const a = links[l], b = links[l + 1], rest = links[l + 2], x = pos[b] - pos[a], y = pos[b + 1] - pos[a + 1], z = pos[b + 2] - pos[a + 2], len = Math.sqrt(x * x + y * y + z * z) || 1, f = ((len - rest) / len) * 0.5;
+        pos[a] += x * f; pos[a + 1] += y * f; pos[a + 2] += z * f; pos[b] -= x * f; pos[b + 1] -= y * f; pos[b + 2] -= z * f;
+      }
+      // A light batten in the hem keeps the banner square while the middle stays loose.
+      if (hung) for (let j = 1; j <= NY; j++) { const f = j === NY ? 0.14 : 0.012; for (let i = 0; i <= NX; i++) { const k = (j * (NX + 1) + i) * 3; pos[k] += (X(i) * 1.03 - pos[k]) * f; } }
+      if (hung) for (let i = 0; i <= NX; i++) { const k = i * 3; pos[k] = X(i); pos[k + 1] = CH / 2 + drop; pos[k + 2] = Zrod(i); }
+    }
+  };
+  const frame = (dt) => {
+    const loom = $('loom').getBoundingClientRect(), past = -loom.top / innerHeight; target = Math.max(0, Math.min(R.projects.length, Math.floor(past / 1.3 + 0.55)));
+    if (target !== shown && phase !== 'fall') { phase = 'fall'; view.t = 0; caps.forEach((c, i) => c.classList.toggle('on', i === target)); }
+    if (phase === 'fall') { view.t += dt; if (still || view.t > 0.62) { reset(target, still ? 0 : view.vh * 0.95); phase = still ? 'hang' : 'arrive'; caps.forEach((c, i) => c.classList.toggle('on', i === target)); } }
+    if (phase === 'arrive') { const by = -drop * (1 - Math.exp(-dt * 5)); drop += by; for (let k = 1; k < N * 3; k += 3) { pos[k] += by; prev[k] += by; } if (drop < 0.01) { drop = 0; phase = 'hang'; } }
+    const goal = view.phone ? 0 : target ? view.vw * 0.165 : 0; cx += (goal - cx) * (still ? 1 : 1 - Math.exp(-dt * 5)); cloth.position.set(cx, view.vh * (view.phone ? 0.13 : 0.045), 0);
+    const n = still ? 1 : 2; for (let i = 0; i < n; i++) step(1 / 100);
+    geo.attributes.position.needsUpdate = true; geo.computeVertexNormals();
+    const dye = DYES[(phase === 'fall' ? target : shown) % 4], k = still ? 1 : 1 - Math.exp(-dt * 4);
+    wx = k; tint(lin(dye.wall), k);
+    const root = document.documentElement.style; root.setProperty('--wall', dye.wall); root.setProperty('--ink', dye.ink);
+    renderer.render(scene, camera);
+  };
+  let on = false, last = 0;
+  const loop = (t) => { if (!on) return; frame(Math.min(0.05, (t - last) / 1000 || 0.016)); last = t; requestAnimationFrame(loop); };
+  $('loom').addEventListener('pointermove', (e) => {
+    const x = (e.clientX / W - 0.5) * view.vw - cx, y = (0.5 - e.clientY / H) * view.vh - cloth.position.y;
+    if (pointer.x < 90) { pointer.dx = Math.max(-1.2, Math.min(1.2, x - pointer.x)); pointer.dy = Math.max(-1.2, Math.min(1.2, y - pointer.y)); } pointer.x = x; pointer.y = y;
+  });
+  $('loom').addEventListener('pointerleave', () => (pointer.x = pointer.y = 99));
+  document.fonts.load("100px 'Rozha One'", R.name).catch(() => {}).then(() => {
+    document.querySelector('h1').classList.add('sr'); // now drawn on the canvas
+    tint(lin(DYES[0].wall), 1); layout(); let w = W, h = H;
+    new ResizeObserver(() => { const a = $('silk').clientWidth, b = $('silk').clientHeight; if (a !== w || Math.abs(b - h) > 90) { w = a; h = b; layout(); if (still) frame(1); } }).observe($('silk'));
+    if (still) { frame(1); addEventListener('scroll', () => { frame(1); frame(1); }, { passive: true }); return; }
+    new IntersectionObserver(([e]) => { const was = on; on = e.isIntersecting; if (on && !was) requestAnimationFrame(loop); }).observe($('loom'));
+  });
+}
+</script>
+</body>
+</html>
